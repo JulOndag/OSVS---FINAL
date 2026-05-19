@@ -49,8 +49,6 @@ export class StudentElections implements OnInit {
 
     this.loadVotedIds();
 
-    // Re-check voted status each time the student navigates back to this page
-    // (e.g. after submitting their ballot or returning from student-details).
     this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
       .subscribe((e) => {
@@ -73,7 +71,6 @@ export class StudentElections implements OnInit {
     this.router.navigate(['/app/student-ballot', election.id]);
   }
 
-  /** Navigate to the permanent vote receipt for a completed vote */
   goToDetails(election: Election): void {
     this.router.navigate(['/app/student-details', election.id]);
   }
@@ -87,17 +84,18 @@ export class StudentElections implements OnInit {
     return map[status] ?? status;
   }
 
-  /** True if the election is active AND the student has NOT yet voted */
   canVote(election: Election): boolean {
     return election.status === 'active' && !this.votedElectionIds.has(election.id);
   }
 
-  /** True if the election is active but the student HAS already voted */
   hasVotedIn(election: Election): boolean {
     return election.status === 'active' && this.votedElectionIds.has(election.id);
   }
 
-  // ── History Modal ──────────────────────────────────────────
+  // ── NEW: true only when election is certified by admin ──────
+  isCertified(election: Election): boolean {
+    return election.auditStatus === 'clean';
+  }
 
   openHistory(election: Election): void {
     this.historyLoading = true;

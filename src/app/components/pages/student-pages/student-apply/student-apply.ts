@@ -1,8 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
+
 import { ElectionService, Election, Application } from '../../../../services/election';
 import { AuthService } from '../../../../services/auth';
+
 import Swal from 'sweetalert2';
 
 @Component({
@@ -12,7 +16,7 @@ import Swal from 'sweetalert2';
   templateUrl: './student-apply.html',
   styleUrls: ['./student-apply.scss'],
 })
-export class StudentApply implements OnInit {
+export class StudentApply implements OnInit, OnDestroy {
   Math = Math;
 
   currentStep = 1;
@@ -21,8 +25,15 @@ export class StudentApply implements OnInit {
 
   elections: Election[] = [];
   activeElection: Election | null = null;
-
   existingApplication: Application | null = null;
+
+  resolvedElectionName = '';
+
+  // ── Live status from Firestore (replaces snapshot) ────────────
+  liveApplicationStatus: 'pending' | 'approved' | 'rejected' = 'pending';
+
+  private appStatusSub: Subscription | null = null;
+  private notifSub: Subscription | null = null;
 
   parties: string[] = [
     'UNITY',
@@ -31,7 +42,9 @@ export class StudentApply implements OnInit {
     'LEADERSHIP PARTY',
     'INDEPENDENT',
   ];
+
   courses: string[] = ['BSIT', 'TCM', 'EMT'];
+
   positions: string[] = [
     'President',
     'Vice President',
@@ -41,6 +54,7 @@ export class StudentApply implements OnInit {
     'PRO / PIO',
     'Senator',
   ];
+
   years: number[] = [1, 2, 3];
 
   form: any = this.blankForm();
@@ -49,59 +63,136 @@ export class StudentApply implements OnInit {
   constructor(
     private svc: ElectionService,
     private auth: AuthService,
+    private router: Router,
   ) {}
 
   ngOnInit(): void {
-    // load all open elections for the student to choose from
+    // ── Load ALL elections first, THEN check for existing application
+    // This guarantees elections[] is populated before we resolve the name
     this.svc.getElections().subscribe((elections) => {
       this.elections = elections.filter((e) => e.status === 'active' || e.status === 'upcoming');
-      // keep activeElection as fallback (first active one)
       this.activeElection = this.elections[0] || null;
-    });
 
-    // check if student already applied (any election)
-    const user = this.auth.getCurrentUser();
-    if (user) {
-      const lookupId = (user as any).studentId || user.id;
-      this.svc.getApplicationByStudentId(lookupId).subscribe((apps) => {
-        // will re-check per election once student selects one
-        this.existingApplication = null;
-        // if they already applied to one, pre-select that election and show confirmation
-        if (apps && apps.length > 0) {
-          this.existingApplication = apps[0];
-          this.submittedData = {
-            name: this.existingApplication!.name,
-            position: this.existingApplication!.position,
-            party: this.existingApplication!.party,
-            course: this.existingApplication!.course,
-            year: this.existingApplication!.year,
-            electionId: (this.existingApplication as any).electionId || '',
-            reqCount: this.countReqs(this.existingApplication!.requirements),
-          };
-          this.currentStep = 4;
-        }
-      });
-    }
+      // Now check for existing application — elections are ready for name lookup
+      this.checkExistingApplication();
+    });
   }
 
-  // called when student changes the election selection
+  ngOnDestroy(): void {
+    this.appStatusSub?.unsubscribe();
+    this.notifSub?.unsubscribe();
+  }
+
+  // ── Check if student already applied ─────────────────────────
+  private checkExistingApplication(): void {
+    const user = this.auth.getCurrentUser();
+    if (!user) return;
+
+    const lookupId = (user as any).studentId || user.id;
+
+    // Use the LIVE real-time listener so status updates reflect immediately
+    this.appStatusSub = this.svc.getApplicationByStudentIdLive(lookupId).subscribe((apps) => {
+      if (!apps || apps.length === 0) {
+        this.existingApplication = null;
+        return;
+      }
+
+      const app = apps[0];
+      this.existingApplication = app;
+
+      // ── FIX 1: resolve election name from already-loaded elections[]
+      const electionId = (app as any).electionId || '';
+      const electionName = this.elections.find((e) => e.id === electionId)?.name || electionId;
+
+      this.resolvedElectionName = electionName;
+
+      // ── FIX 2: always read status from the live Firestore document
+      this.liveApplicationStatus = app.status as any;
+
+      this.submittedData = {
+        name: app.name,
+        position: app.position,
+        party: app.party,
+        course: app.course,
+        year: app.year,
+        electionId,
+        electionName,
+        reqCount: this.countReqs(app.requirements),
+        // status comes from liveApplicationStatus getter, not snapshotted here
+      };
+
+      this.currentStep = 4;
+    });
+
+    // ── FIX 3: listen for live notifications for this student ─────
+    this.notifSub = this.svc.getNotificationsByStudentId(lookupId).subscribe((notifs) => {
+      if (!notifs || notifs.length === 0) return;
+
+      // Find unseen approval / rejection notifications
+      const unseen = notifs.filter((n: any) => !n.seen);
+
+      unseen.forEach((n: any) => {
+        if (n.type === 'approved') {
+          // Update live status immediately in the UI
+          this.liveApplicationStatus = 'approved';
+
+          Swal.fire({
+            icon: 'success',
+            title: '✅ Application Approved!',
+            text:
+              n.message || 'Your application has been approved. You are now an official candidate!',
+            confirmButtonColor: '#4f46e5',
+          });
+
+          // Mark notification as seen
+          this.svc.markNotificationSeen(n.id).subscribe();
+        }
+
+        if (n.type === 'disqualified' || n.type === 'rejected') {
+          this.liveApplicationStatus = 'rejected';
+
+          Swal.fire({
+            icon: 'warning',
+            title: '❌ Application Disqualified',
+            text: n.message || 'Your application has been disqualified.',
+            confirmButtonColor: '#ef4444',
+          });
+
+          this.svc.markNotificationSeen(n.id).subscribe();
+        }
+      });
+    });
+  }
+
   onElectionChange(): void {
     const user = this.auth.getCurrentUser();
     if (!user || !this.form.electionId) return;
+
     const lookupId = (user as any).studentId || user.id;
+
     this.svc.getApplicationByStudentId(lookupId).subscribe((apps) => {
       const match = apps.find((a: any) => a.electionId === this.form.electionId);
       this.existingApplication = match || null;
+
       if (this.existingApplication) {
+        const app = this.existingApplication!;
+        const electionId = this.form.electionId;
+        const electionName = this.elections.find((e) => e.id === electionId)?.name || electionId;
+
+        this.resolvedElectionName = electionName;
+        this.liveApplicationStatus = app.status as any;
+
         this.submittedData = {
-          name: this.existingApplication!.name,
-          position: this.existingApplication!.position,
-          party: this.existingApplication!.party,
-          course: this.existingApplication!.course,
-          year: this.existingApplication!.year,
-          electionId: this.form.electionId,
-          reqCount: this.countReqs(this.existingApplication!.requirements),
+          name: app.name,
+          position: app.position,
+          party: app.party,
+          course: app.course,
+          year: app.year,
+          electionId,
+          electionName,
+          reqCount: this.countReqs(app.requirements),
         };
+
         this.currentStep = 4;
       }
     });
@@ -116,6 +207,7 @@ export class StudentApply implements OnInit {
     if (!file) return;
     if (!file.type.startsWith('image/')) return;
     if (file.size > 2 * 1024 * 1024) return;
+
     const reader = new FileReader();
     reader.onload = (e) => {
       this.photoPreview = e.target?.result as string;
@@ -160,7 +252,6 @@ export class StudentApply implements OnInit {
     return Object.values(this.form.requirements).filter(Boolean).length;
   }
 
-  // count reqs from saved application
   countReqs(reqs: any): number {
     if (!reqs) return 0;
     return Object.values(reqs).filter(Boolean).length;
@@ -174,9 +265,38 @@ export class StudentApply implements OnInit {
     if (this.currentStep > 1) this.currentStep--;
   }
 
-  // ── Submit to Firestore ──────────────────────────────────────
-  // ACID: Atomicity — entire application saves as one document
-  // If it fails, nothing is saved (no partial data)
+  goToDashboard(): void {
+    this.router.navigate(['/student/dashboard']);
+  }
+
+  trackApplication(): void {
+    const statusLabel =
+      this.liveApplicationStatus === 'approved'
+        ? '✅ Approved — You are now an official candidate!'
+        : this.liveApplicationStatus === 'rejected'
+          ? '❌ Disqualified — Your application was not approved.'
+          : '⏳ Pending Review — The Election Committee is reviewing your application.';
+
+    Swal.fire({
+      icon:
+        this.liveApplicationStatus === 'approved'
+          ? 'success'
+          : this.liveApplicationStatus === 'rejected'
+            ? 'error'
+            : 'info',
+      title: 'Application Status',
+      html: `
+        <div style="text-align:left">
+          <p><strong>Status:</strong> ${statusLabel}</p>
+          <br>
+          <p>You will receive updates through the portal once your application has been reviewed.</p>
+        </div>
+      `,
+      confirmButtonText: 'Okay',
+      confirmButtonColor: '#4f46e5',
+    });
+  }
+
   submitApplication(): void {
     if (!this.form.electionId) {
       Swal.fire({ icon: 'warning', title: 'Please select an election to apply for.' });
@@ -193,7 +313,6 @@ export class StudentApply implements OnInit {
       return;
     }
 
-    // ── Prevent duplicate submissions ─────────────────────────
     if (this.existingApplication) {
       Swal.fire({
         icon: 'info',
@@ -206,9 +325,11 @@ export class StudentApply implements OnInit {
 
     this.submitting = true;
 
-    // build the application object
+    const studentId = (user as any).studentId || user.id;
+    const electionName = this.selectedElectionName;
+
     const application: Omit<Application, 'id'> = {
-      studentId: (user as any).studentId || user.id, // use studentId not email
+      studentId,
       studentName: user.name,
       name: this.form.name,
       course: this.form.course,
@@ -219,7 +340,7 @@ export class StudentApply implements OnInit {
       awards: '',
       photo: '',
       supportingDoc: '',
-      status: 'pending', // always starts as pending
+      status: 'pending',
       submittedAt: new Date().toISOString(),
       electionId: this.form.electionId || this.activeElection?.id || '',
       requirements: this.form.requirements,
@@ -227,12 +348,12 @@ export class StudentApply implements OnInit {
       photoUrl: this.form.photoUrl || '',
     };
 
-    // save to Firestore /applications collection
     this.svc.submitApplication(application).subscribe({
       next: () => {
         this.submitting = false;
+        this.resolvedElectionName = electionName;
+        this.liveApplicationStatus = 'pending';
 
-        // snapshot for confirmation step
         this.submittedData = {
           name: this.form.name,
           position: this.form.position,
@@ -240,8 +361,21 @@ export class StudentApply implements OnInit {
           course: this.form.course,
           year: this.form.year,
           electionId: this.form.electionId,
+          electionName,
           reqCount: this.reqCount(),
         };
+
+        this.svc
+          .addNotification({
+            role: 'student',
+            studentId,
+            type: 'submitted',
+            title: '📋 Application Submitted',
+            message: `Your application for ${this.form.position} in "${electionName}" is now under review by ELECOM.`,
+            createdAt: new Date().toISOString(),
+            seen: false,
+          })
+          .subscribe();
 
         Swal.fire({
           icon: 'success',
@@ -251,7 +385,6 @@ export class StudentApply implements OnInit {
           showConfirmButton: false,
         });
 
-        // go to confirmation step
         this.currentStep = 4;
       },
       error: (err) => {

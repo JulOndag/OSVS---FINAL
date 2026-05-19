@@ -38,7 +38,9 @@ export class AdminResults implements OnInit, OnDestroy, AfterViewChecked {
 
   ngOnInit() {
     this.svc.getElections().subscribe((elections) => {
-      this.completedElections = elections.filter((e) => e.status === 'completed');
+      this.completedElections = elections.filter(
+        (e) => e.status === 'completed' || e.phase === 'ended' || e.phase === 'certified',
+      );
     });
   }
 

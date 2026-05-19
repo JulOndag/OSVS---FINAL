@@ -1,14 +1,45 @@
 <div class="admin-elections">
-  <div class="page-header">
-    <div class="header-left"></div>
-  </div>
-
   <div class="table-card">
     <div class="table-header">
       <h2>All Elections</h2>
       <div class="header-actions">
         <span class="table-count">{{ elections.length }} total</span>
         <button class="btn-create" (click)="openCreate()">+ Create Election</button>
+      </div>
+    </div>
+
+    <!-- Active Election Banner -->
+    <div class="active-banner" *ngIf="activeElection">
+      <div class="banner-left">
+        <div class="active-dot"></div>
+        <div>
+          <div class="banner-title">
+            {{ activeElection.name }}
+            <span class="status-badge status-active">Active</span>
+          </div>
+          <div class="banner-sub">
+            {{ activeElection.startDate | date: 'MMM d, y · h:mm a' }} —
+            {{ activeElection.endDate | date: 'MMM d, y · h:mm a' }}
+            &nbsp;·&nbsp; {{ activeElection.totalPositions }} positions
+          </div>
+        </div>
+      </div>
+      <button class="btn-end-banner" (click)="end(activeElection)">End Election</button>
+    </div>
+
+    <!-- Turnout Progress -->
+    <div class="progress-section" *ngIf="activeElection">
+      <div class="progress-header">
+        <span>Voter turnout — {{ activeElection.name }}</span>
+        <span class="pct">{{ turnoutPercent }}%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" [style.width.%]="turnoutPercent"></div>
+      </div>
+      <div class="progress-meta">
+        <span>{{ activeElection.voted }} voted</span>
+        <span>{{ activeElection.totalVoters - activeElection.voted }} remaining</span>
+        <span>{{ activeElection.totalVoters }} total</span>
       </div>
     </div>
 
@@ -19,67 +50,80 @@
       <span>Click "Create Election" to get started</span>
     </div>
 
-    <div class="table-wrapper" *ngIf="!loading && elections.length > 0">
-      <table>
-        <thead>
-          <tr>
-            <th>Election Name</th>
-            <th>Start Date</th>
-            <th>End Date</th>
-            <th>Positions</th>
-            <th>Status</th>
-            <th>Audit</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let e of elections">
-            <td class="name-cell">{{ e.name }}</td>
-            <td class="date-cell">{{ e.startDate }}</td>
-            <td class="date-cell">{{ e.endDate }}</td>
-            <td>{{ e.totalPositions }}</td>
-            <td>
-              <span class="status-badge" [ngClass]="statusClass(e.status)">{{ e.status }}</span>
-            </td>
-            <td>
-              <span class="audit-badge" [ngClass]="auditClass(e.auditStatus)">
-                {{ e.auditStatus || 'pending' }}
-              </span>
-            </td>
-            <td>
-              <div class="action-btns">
-                <button class="btn-action btn-audit" (click)="openAudit(e)">🔍 Audit</button>
-                <button
-                  class="btn-action btn-start"
-                  *ngIf="e.status === 'upcoming'"
-                  (click)="start(e)"
-                >
-                  ▶ Start
-                </button>
+    <!-- Election Cards -->
+    <div class="election-grid" *ngIf="!loading && elections.length > 0">
+      <div class="election-card" *ngFor="let e of elections" [ngClass]="'card-' + e.status">
+        <div class="card-top">
+          <span class="status-badge" [ngClass]="statusClass(e.status)">
+            {{ getStatusLabel(e.status) }}
+          </span>
+        </div>
 
-                <button
-                  class="btn-action btn-edit"
-                  *ngIf="e.status !== 'active'"
-                  (click)="openEdit(e)"
-                >
-                  ✏️ Edit
-                </button>
-                <button
-                  class="btn-action btn-delete"
-                  *ngIf="e.status !== 'active'"
-                  (click)="delete(e)"
-                >
-                  🗑 Delete
-                </button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+        <div class="card-body">
+          <div class="card-title">{{ e.name }}</div>
+          <div class="card-desc">{{ e.description || 'No description provided.' }}</div>
+          <div class="card-meta">
+            <div class="meta-row">
+              <span class="meta-icon">📅</span>
+              <span>
+                {{ e.startDate | date: 'MMM d, y · h:mm a' }} —
+                {{ e.endDate | date: 'MMM d, y · h:mm a' }}
+              </span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-icon">👥</span>
+              <span>{{ e.totalPositions }} positions</span>
+            </div>
+          </div>
+          <div class="card-turnout">
+            <div class="mini-bar">
+              <div class="mini-fill" [style.width.%]="getTurnout(e)"></div>
+            </div>
+            <span class="turnout-pct">{{ getTurnout(e) }}%</span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <div class="action-btns">
+            <!-- Start — upcoming only -->
+            <button class="btn-action btn-start" *ngIf="e.status === 'upcoming'" (click)="start(e)">
+              ▶ Start
+            </button>
+
+            <!-- End — active only -->
+            <button class="btn-action btn-end-sm" *ngIf="e.status === 'active'" (click)="end(e)">
+              ⏹ End
+            </button>
+
+            <!-- View — always -->
+            <button class="btn-action btn-view" (click)="viewElection(e)">👁 View</button>
+
+            <!-- Results — completed only ✅ FIXED -->
+            <button
+              class="btn-action btn-results"
+              *ngIf="e.status === 'completed'"
+              (click)="loadResults(e)"
+            >
+              📊 Results
+            </button>
+
+            <!-- Audit — always -->
+            <button class="btn-action btn-audit" (click)="openAudit(e)">🔍 Audit</button>
+
+            <!-- Edit — not active -->
+            <button class="btn-action btn-edit" *ngIf="e.status !== 'active'" (click)="openEdit(e)">
+              ✏️ Edit
+            </button>
+
+            <!-- Archive — always -->
+            <button class="btn-action btn-archive" (click)="archive(e)">📦 Archive</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- CREATE / EDIT MODAL -->
+  <!-- ── CREATE / EDIT MODAL ─────────────────────────────────── -->
   <div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
     <div class="modal-box" (click)="$event.stopPropagation()">
       <div class="modal-header">
@@ -105,8 +149,18 @@
             <input type="date" [(ngModel)]="form.startDate" />
           </div>
           <div class="form-group">
+            <label>Start Time *</label>
+            <input type="time" [(ngModel)]="form.startTime" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
             <label>End Date *</label>
             <input type="date" [(ngModel)]="form.endDate" />
+          </div>
+          <div class="form-group">
+            <label>End Time *</label>
+            <input type="time" [(ngModel)]="form.endTime" />
           </div>
         </div>
         <div class="form-group">
@@ -123,7 +177,139 @@
     </div>
   </div>
 
-  <!-- AUDIT MODAL -->
+  <!-- ── VIEW MODAL ──────────────────────────────────────────── -->
+  <div class="modal-overlay" *ngIf="showViewModal" (click)="closeViewModal()">
+    <div class="modal-box view-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>📋 Election Details</h3>
+        <button class="modal-close" (click)="closeViewModal()">✕</button>
+      </div>
+      <div class="modal-body" *ngIf="viewingElection">
+        <div class="view-title">{{ viewingElection.name }}</div>
+        <div class="view-desc">{{ viewingElection.description }}</div>
+        <span class="status-badge" [ngClass]="statusClass(viewingElection.status)">
+          {{ getStatusLabel(viewingElection.status) }}
+        </span>
+        <div class="view-details">
+          <div class="detail-row">
+            <span class="detail-label">Start</span
+            ><span class="detail-value">{{
+              viewingElection.startDate | date: 'MMM d, y · h:mm a'
+            }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">End</span
+            ><span class="detail-value">{{
+              viewingElection.endDate | date: 'MMM d, y · h:mm a'
+            }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Positions</span
+            ><span class="detail-value">{{ viewingElection.totalPositions }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Total Voters</span
+            ><span class="detail-value">{{ viewingElection.totalVoters }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Voted</span
+            ><span class="detail-value">{{ viewingElection.voted }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Turnout</span
+            ><span class="detail-value">{{ getTurnout(viewingElection) }}%</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Audit Status</span>
+            <span class="audit-badge" [ngClass]="auditClass(viewingElection.auditStatus)">{{
+              viewingElection.auditStatus || 'pending'
+            }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="closeViewModal()">Close</button>
+        <button
+          class="btn-save"
+          (click)="closeViewModal(); openEdit(viewingElection!)"
+          [disabled]="viewingElection?.status === 'active'"
+        >
+          Edit Election
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RESULTS MODAL ───────────────────────────────────────── -->
+  <div class="modal-overlay" *ngIf="showResultsModal" (click)="closeResults()">
+    <div class="modal-box modal-results" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>📊 Results — {{ selectedResultElection?.name }}</h3>
+          <p class="modal-sub">
+            {{ selectedResultElection?.voted }} / {{ selectedResultElection?.totalVoters }} votes
+            cast
+          </p>
+        </div>
+        <button class="modal-close" (click)="closeResults()">✕</button>
+      </div>
+      <div class="modal-body results-modal-body">
+        <div class="loading-state" *ngIf="loadingResults">
+          <div class="spinner"></div>
+          Loading results…
+        </div>
+
+        <div class="results-grid" *ngIf="!loadingResults && resultsByPosition.length > 0">
+          <div class="result-card" *ngFor="let group of resultsByPosition; let i = index">
+            <div class="result-card-head">
+              <div class="result-position">{{ group.position }}</div>
+              <div class="result-total">{{ group.total }} votes</div>
+            </div>
+            <div class="result-chart-wrap">
+              <canvas [id]="'pie-elec-' + i" width="130" height="130"></canvas>
+            </div>
+            <div class="result-legend">
+              <div
+                class="result-row"
+                *ngFor="let c of group.candidates; let j = index"
+                [class.result-winner]="isWinner(c, group)"
+              >
+                <span
+                  class="result-dot"
+                  [style.background]="pieColors[j % pieColors.length]"
+                ></span>
+                <div class="result-cand-info">
+                  <span class="result-cand-name">{{ c.name }}</span>
+                  <span class="winner-crown" *ngIf="isWinner(c, group)">👑</span>
+                </div>
+                <div class="result-bar-wrap">
+                  <div class="result-bar-track">
+                    <div
+                      class="result-bar-fill"
+                      [style.width.%]="getPercent(c.votes, group.total)"
+                      [style.background]="pieColors[j % pieColors.length]"
+                    ></div>
+                  </div>
+                  <span class="result-pct">{{ getPercent(c.votes, group.total) }}%</span>
+                </div>
+                <span class="result-votes">{{ c.votes }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="empty-state" *ngIf="!loadingResults && resultsByPosition.length === 0">
+          <p>📊 No results yet.</p>
+          <span>No candidates found for this election.</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="closeResults()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── AUDIT MODAL ─────────────────────────────────────────── -->
   <div class="modal-overlay" *ngIf="showAuditModal" (click)="closeAudit()">
     <div class="modal-box audit-modal" (click)="$event.stopPropagation()">
       <div class="modal-header">

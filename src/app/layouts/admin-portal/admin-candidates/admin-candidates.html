@@ -1,4 +1,5 @@
 <div class="candidates-page">
+  <!-- PAGE HEADER -->
   <div class="page-header">
     <div class="header-left">
       <div class="header-eyebrow">
@@ -17,13 +18,14 @@
         stroke="currentColor"
         stroke-width="2.5"
       >
-        <line x1="12" y1="5" x2="12" y2="19" />
-        <line x1="5" y1="12" x2="19" y2="12" />
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
       </svg>
       Register Candidate
     </button>
   </div>
 
+  <!-- STATS -->
   <div class="stats-grid">
     <div class="stat-card c-total">
       <div class="stat-icon-wrap">
@@ -35,10 +37,8 @@
           stroke="currentColor"
           stroke-width="1.8"
         >
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-          <circle cx="9" cy="7" r="4" />
-          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
         </svg>
       </div>
       <div class="stat-info">
@@ -57,8 +57,8 @@
           stroke="currentColor"
           stroke-width="1.8"
         >
-          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-          <polyline points="22 4 12 14.01 9 11.01" />
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
         </svg>
       </div>
       <div class="stat-info">
@@ -77,8 +77,8 @@
           stroke="currentColor"
           stroke-width="1.8"
         >
-          <circle cx="12" cy="12" r="10" />
-          <polyline points="12 6 12 12 16 14" />
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
         </svg>
       </div>
       <div class="stat-info">
@@ -97,9 +97,9 @@
           stroke="currentColor"
           stroke-width="1.8"
         >
-          <circle cx="12" cy="12" r="10" />
-          <line x1="15" y1="9" x2="9" y2="15" />
-          <line x1="9" y1="9" x2="15" y2="15" />
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="15" y1="9" x2="9" y2="15"></line>
+          <line x1="9" y1="9" x2="15" y2="15"></line>
         </svg>
       </div>
       <div class="stat-info">
@@ -110,23 +110,13 @@
     </div>
   </div>
 
+  <!-- TABS -->
   <div class="tab-nav">
     <button
       type="button"
       [class.active]="activeTab === 'candidates'"
       (click)="activeTab = 'candidates'"
     >
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-      >
-        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-        <circle cx="9" cy="7" r="4" />
-      </svg>
       Candidates
     </button>
     <button
@@ -134,22 +124,14 @@
       [class.active]="activeTab === 'applications'"
       (click)="activeTab = 'applications'"
     >
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-      >
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-        <polyline points="14 2 14 8 20 8" />
-      </svg>
       Student Applications
       <span class="tab-badge" *ngIf="pendingAppCount > 0">{{ pendingAppCount }}</span>
     </button>
   </div>
 
+  <!-- ========================================================= -->
+  <!-- CANDIDATES TAB -->
+  <!-- ========================================================= -->
   <ng-container *ngIf="activeTab === 'candidates'">
     <div class="filter-bar">
       <div class="search-wrap">
@@ -161,8 +143,8 @@
           stroke="currentColor"
           stroke-width="2"
         >
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
         <input [(ngModel)]="searchText" placeholder="Search by name or position…" />
       </div>
@@ -220,9 +202,7 @@
                 </div>
                 <div class="cand-info">
                   <div class="cand-name">{{ c.name }}</div>
-                  <div class="cand-meta" *ngIf="c.course">
-                    {{ c.course }}{{ c.year ? ' · ' + c.year : '' }}
-                  </div>
+                  <div class="cand-meta" *ngIf="c.course">{{ c.course }} · {{ c.year }}</div>
                 </div>
               </div>
             </td>
@@ -230,6 +210,7 @@
             <td>
               <span class="position-chip">{{ c.position }}</span>
             </td>
+
             <td>
               <div class="org-cell">
                 <span class="org-badge">{{ $any(c).organization || '—' }}</span>
@@ -237,259 +218,135 @@
                 <span class="party-label indep" *ngIf="!c.party">Independent</span>
               </div>
             </td>
+
             <td>
               <span class="election-label">{{ electionName($any(c).electionId) }}</span>
             </td>
+
             <td>
               <span class="status-badge" [ngClass]="statusClass(c.status)">
-                <span class="status-dot"></span>{{ c.status || 'pending' }}
+                <span class="status-dot"></span>
+                {{ c.status || 'pending' }}
               </span>
             </td>
 
             <td>
               <div class="action-btns">
-                <button class="btn-act see-more" (click)="openDetail(c)">
+                <button
+                  type="button"
+                  class="btn-act see-more"
+                  (click)="openDetail(c)"
+                  title="See More"
+                >
                   <svg
-                    width="12"
-                    height="12"
+                    width="16"
+                    height="16"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
                     stroke-width="2"
                   >
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                  See more
-                </button>
-                <button
-                  class="btn-act approve"
-                  *ngIf="c.status !== 'approved'"
-                  (click)="setStatus(c, 'approved')"
-                  title="Approve"
-                >
-                  <svg
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.5"
-                  >
-                    <polyline points="20 6 9 17 4 12" />
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
                   </svg>
                 </button>
                 <button
-                  class="btn-act disqualify"
-                  *ngIf="c.status !== 'disqualified'"
-                  (click)="setStatus(c, 'disqualified')"
-                  title="Disqualify"
+                  type="button"
+                  class="btn-act archive"
+                  *ngIf="c.status === 'approved'"
+                  (click)="archive(c)"
+                  title="Archive Candidate"
                 >
                   <svg
-                    width="13"
-                    height="13"
+                    width="16"
+                    height="16"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
                     stroke-width="2"
                   >
-                    <circle cx="12" cy="12" r="10" />
-                    <line x1="15" y1="9" x2="9" y2="15" />
-                    <line x1="9" y1="9" x2="15" y2="15" />
+                    <polyline points="21 8 21 21 3 21 3 8"></polyline>
+                    <rect x="1" y="3" width="22" height="5"></rect>
+                    <line x1="10" y1="12" x2="14" y2="12"></line>
                   </svg>
                 </button>
-                <button class="btn-act remove" (click)="delete(c)" title="Delete">
-                  <svg
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <polyline points="3 6 5 6 21 6" />
-                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                    <path d="M10 11v6M14 11v6" />
-                  </svg>
-                </button>
-              </div>
-            </td>
-          </tr>
-          <tr *ngIf="filteredCandidates.length === 0 && !loading">
-            <td colspan="7">
-              <div class="empty-state">
-                <div class="empty-icon">
-                  <svg
-                    width="28"
-                    height="28"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                  >
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                    <line x1="23" y1="11" x2="17" y2="11" />
-                  </svg>
-                </div>
-                <p>No candidates found</p>
-                <span>Adjust filters or register a new candidate</span>
               </div>
             </td>
           </tr>
         </tbody>
       </table>
-      <div class="table-footer" *ngIf="filteredCandidates.length > 0">
-        Showing <strong>{{ filteredCandidates.length }}</strong> of
-        <strong>{{ totalCount }}</strong> candidates
-      </div>
     </div>
   </ng-container>
 
+  <!-- ========================================================= -->
+  <!-- APPLICATIONS TAB -->
+  <!-- ========================================================= -->
   <ng-container *ngIf="activeTab === 'applications'">
-    <div class="app-filter-bar">
-      <div class="filter-tabs">
-        <button [class.active]="appFilter === 'pending'" (click)="appFilter = 'pending'">
-          Pending <span class="tab-badge" *ngIf="pendingAppCount > 0">{{ pendingAppCount }}</span>
-        </button>
-        <button [class.active]="appFilter === 'approved'" (click)="appFilter = 'approved'">
-          Approved
-        </button>
-        <button [class.active]="appFilter === 'rejected'" (click)="appFilter = 'rejected'">
-          Disqualified
-        </button>
-        <button [class.active]="appFilter === 'all'" (click)="appFilter = 'all'">All</button>
-      </div>
-    </div>
-
     <div class="table-card">
-      <div class="loading-state" *ngIf="loadingApps">
-        <div class="spinner"></div>
-        <span>Loading applications…</span>
-      </div>
-      <table *ngIf="!loadingApps">
+      <table>
         <thead>
           <tr>
-            <th class="th-num">#</th>
+            <th>#</th>
             <th>Applicant</th>
             <th>Position</th>
             <th>Party</th>
-            <th>Election</th>
-            <th>Requirements</th>
             <th>Status</th>
             <th>Actions</th>
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let app of filteredApplications; let i = index" class="cand-row">
-            <td class="td-num">{{ i + 1 }}</td>
+          <tr *ngFor="let app of filteredApplications; let i = index">
+            <td>{{ i + 1 }}</td>
+
             <td>
               <div class="cand-cell">
-                <div class="cand-photo-box photo-box-pending">
-                  <div class="cand-photo-init" [style.background]="avatarBg(i)">
+                <div class="cand-photo-box">
+                  <img
+                    *ngIf="app.photoUrl || app.photo"
+                    [src]="app.photoUrl || app.photo"
+                    [alt]="app.name"
+                    class="cand-photo-img"
+                  />
+                  <div
+                    *ngIf="!app.photoUrl && !app.photo"
+                    class="cand-photo-init"
+                    [style.background]="avatarBg(i)"
+                  >
                     {{ initial(app.name) }}
                   </div>
                 </div>
                 <div class="cand-info">
                   <div class="cand-name">{{ app.name }}</div>
-                  <div class="cand-meta">{{ app.course }} · Year {{ app.year }}</div>
+                  <div class="cand-meta" *ngIf="app.course">{{ app.course }} · {{ app.year }}</div>
                 </div>
               </div>
             </td>
-            <td>
-              <span class="position-chip">{{ app.position }}</span>
-            </td>
-            <td>
-              <span class="party-label" *ngIf="app.party">{{ app.party }}</span>
-              <span class="party-label indep" *ngIf="!app.party">Independent</span>
-            </td>
-            <td>
-              <div class="election-cell-stack">
-                <span class="election-label">{{ electionNameById(app.electionId) }}</span>
-                <span class="submitted-date" *ngIf="app.submittedAt">{{
-                  app.submittedAt | date: 'MMM d, y'
-                }}</span>
-              </div>
-            </td>
-            <td>
-              <div class="req-cell">
-                <span class="req-pill" [class.req-full]="reqCount(app.requirements) === 6">
-                  {{ reqCount(app.requirements) }}/6
-                </span>
-                <div class="req-bar">
-                  <div
-                    class="req-fill"
-                    [style.width.%]="(reqCount(app.requirements) / 6) * 100"
-                    [class.fill-full]="reqCount(app.requirements) === 6"
-                  ></div>
-                </div>
-              </div>
-            </td>
+
+            <td>{{ app.position }}</td>
+            <td>{{ app.party || 'Independent' }}</td>
+
             <td>
               <span class="status-badge" [ngClass]="appStatusClass(app.status)">
-                <span class="status-dot"></span>{{ app.status }}
+                {{ app.status }}
               </span>
             </td>
+
             <td>
-              <div class="action-btns" *ngIf="app.status === 'pending'">
-                <button class="btn-act approve" (click)="approveApplication(app)" title="Approve">
-                  <svg
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.5"
-                  >
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
+              <div class="action-btns">
+                <button
+                  class="btn-act approve"
+                  *ngIf="app.status === 'pending'"
+                  (click)="approveApplication(app)"
+                >
+                  ✓
                 </button>
                 <button
                   class="btn-act disqualify"
+                  *ngIf="app.status === 'pending'"
                   (click)="rejectApplication(app)"
-                  title="Disqualify"
                 >
-                  <svg
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <circle cx="12" cy="12" r="10" />
-                    <line x1="15" y1="9" x2="9" y2="15" />
-                    <line x1="9" y1="9" x2="15" y2="15" />
-                  </svg>
+                  ✕
                 </button>
-              </div>
-              <span class="no-action" *ngIf="app.status !== 'pending'">—</span>
-            </td>
-          </tr>
-          <tr *ngIf="filteredApplications.length === 0 && !loadingApps">
-            <td colspan="8">
-              <div class="empty-state">
-                <div class="empty-icon">
-                  <svg
-                    width="28"
-                    height="28"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                  >
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                    <polyline points="14 2 14 8 20 8" />
-                  </svg>
-                </div>
-                <p>
-                  {{
-                    appFilter === 'pending' ? 'No pending applications' : 'No applications found'
-                  }}
-                </p>
-                <span>{{
-                  appFilter === 'pending' ? 'All caught up!' : 'Try a different filter'
-                }}</span>
               </div>
             </td>
           </tr>
@@ -498,27 +355,16 @@
     </div>
   </ng-container>
 
-  <!-- ══════════════════════════════════════════════════════════
-       CANDIDATE DETAIL MODAL
-  ══════════════════════════════════════════════════════════ -->
+  <!-- ========================================================= -->
+  <!-- DETAIL MODAL -->
+  <!-- ========================================================= -->
   <div class="modal-overlay" *ngIf="showDetailModal" (click)="closeDetail()">
     <div class="modal-box detail-modal" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h3>Candidate Profile</h3>
-        <button class="btn-close" (click)="closeDetail()">
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
+        <button class="btn-close" (click)="closeDetail()">✕</button>
       </div>
+
       <div class="modal-body detail-body" *ngIf="detailCandidate">
         <div class="detail-hero">
           <div
@@ -538,10 +384,12 @@
             <div class="detail-name">{{ detailCandidate.name }}</div>
             <div class="detail-position">{{ detailCandidate.position }}</div>
             <span class="status-badge" [ngClass]="statusClass(detailCandidate.status)">
-              <span class="status-dot"></span>{{ detailCandidate.status || 'pending' }}
+              <span class="status-dot"></span>
+              {{ detailCandidate.status || 'pending' }}
             </span>
           </div>
         </div>
+
         <div class="detail-grid">
           <div class="detail-item" *ngIf="detailCandidate.party">
             <span class="detail-label">Party / Team</span>
@@ -568,6 +416,7 @@
             <span class="detail-val vote-count">{{ detailCandidate.votes || 0 }}</span>
           </div>
         </div>
+
         <div class="detail-section">
           <div class="detail-section-title">Requirements</div>
           <div class="detail-req-bar-row">
@@ -575,19 +424,14 @@
               <div
                 class="detail-req-fill"
                 [style.width.%]="(reqCount(detailCandidate.requirements) / 6) * 100"
-                [ngClass]="
-                  reqCount(detailCandidate.requirements) === 6 ? 'fill-full' : 'fill-partial'
-                "
               ></div>
             </div>
-            <span
-              class="detail-req-fraction"
-              [class.req-full]="reqCount(detailCandidate.requirements) === 6"
-            >
+            <span class="detail-req-fraction">
               {{ reqCount(detailCandidate.requirements) }}/6 submitted
             </span>
           </div>
         </div>
+
         <div class="detail-section">
           <div class="detail-section-title">Platform / Goals</div>
           <div class="detail-bio" *ngIf="detailCandidate.bio">{{ detailCandidate.bio }}</div>
@@ -595,215 +439,6 @@
             No platform provided yet.
           </div>
         </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn-cancel" (click)="closeDetail()">Close</button>
-        <button
-          class="btn-action-modal approve-modal"
-          *ngIf="detailCandidate?.status !== 'approved'"
-          (click)="setStatus(detailCandidate!, 'approved'); closeDetail()"
-        >
-          ✅ Approve
-        </button>
-        <button
-          class="btn-action-modal disq-modal"
-          *ngIf="detailCandidate?.status !== 'disqualified'"
-          (click)="setStatus(detailCandidate!, 'disqualified'); closeDetail()"
-        >
-          ❌ Disqualify
-        </button>
-        <button
-          class="btn-action-modal delete-modal"
-          (click)="delete(detailCandidate!); closeDetail()"
-        >
-          🗑 Delete
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ══════════════════════════════════════════════════════════
-       REGISTER CANDIDATE MODAL
-  ══════════════════════════════════════════════════════════ -->
-  <div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
-    <div class="modal-box" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <div class="modal-title-wrap">
-          <div class="modal-icon-badge">
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-            >
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-              <circle cx="12" cy="7" r="4" />
-            </svg>
-          </div>
-          <div>
-            <h3>Register Candidate</h3>
-            <p class="modal-sub">Auto-set to <strong>Approved</strong> — goes straight to ballot</p>
-          </div>
-        </div>
-        <button class="btn-close" (click)="closeModal()" [disabled]="saving">
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
-      </div>
-      <div class="modal-body">
-        <!-- Step 1: Election (only manual field) -->
-        <div class="form-group">
-          <label>Election <span class="req">*</span></label>
-          <select
-            [(ngModel)]="form.electionId"
-            (ngModelChange)="onElectionChange()"
-            [disabled]="saving"
-          >
-            <option value="">Select election</option>
-            <option *ngFor="let e of availableElections" [value]="e.id">
-              {{ e.name }}{{ e.status === 'active' ? ' - Active' : '' }}
-            </option>
-          </select>
-          <span class="field-hint" *ngIf="availableElections.length === 0">
-            No upcoming or active elections.
-          </span>
-        </div>
-
-        <!-- Step 2: Full Name - approved applicants only -->
-        <div class="form-group">
-          <label>Full Name <span class="req">*</span></label>
-          <select
-            [(ngModel)]="form.name"
-            (ngModelChange)="onNameSelected($event)"
-            [disabled]="saving || !form.electionId"
-          >
-            <option value="">
-              {{ !form.electionId ? 'Select an election first' : 'Select approved candidate' }}
-            </option>
-            <option *ngFor="let a of approvedApplicants" [value]="a.name">
-              {{ a.name }} - {{ a.position }}
-            </option>
-          </select>
-          <span class="field-hint" *ngIf="form.electionId && approvedApplicants.length === 0">
-            No approved applicants for this election.
-          </span>
-
-          <!-- Election match confirmation -->
-          <div class="election-match-banner" *ngIf="form.name && selectedApplication">
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-            >
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-              <polyline points="22 4 12 14.01 9 11.01" />
-            </svg>
-            Applied for <strong>{{ electionName(form.electionId) }}</strong> &mdash; election
-            matches.
-          </div>
-        </div>
-
-        <!-- Auto-filled read-only fields -->
-        <ng-container *ngIf="form.name">
-          <div class="form-group">
-            <label>Position</label>
-            <input [value]="form.position" disabled class="field-readonly" />
-          </div>
-
-          <div class="conflict-banner" *ngIf="positionConflict">
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path
-                d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
-              />
-              <line x1="12" y1="9" x2="12" y2="13" />
-              <line x1="12" y1="17" x2="12.01" y2="17" />
-            </svg>
-            <strong>{{ form.position }}</strong> is already taken by
-            <strong>{{ conflictHolder }}</strong
-            >.
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label>Course</label>
-              <input [value]="form.course || '-'" disabled class="field-readonly" />
-            </div>
-            <div class="form-group">
-              <label>Year Level</label>
-              <input [value]="form.year || '-'" disabled class="field-readonly" />
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label>Party / Team</label>
-            <input [value]="form.party || '-'" disabled class="field-readonly" />
-          </div>
-
-          <div class="form-group">
-            <label>Platform / Goals</label>
-            <textarea [value]="form.bio || ''" disabled rows="3" class="field-readonly"></textarea>
-          </div>
-
-          <div class="slot-summary" *ngIf="form.electionId && form.organization && slotsTotal > 0">
-            <div class="slot-header">
-              <span
-                >{{ form.organization }} - <em>{{ selectedElection?.name }}</em></span
-              >
-              <span class="slot-count">{{ slotsFilled }} / {{ slotsTotal }}</span>
-            </div>
-            <div class="slot-grid">
-              <div
-                class="slot-item"
-                *ngFor="let p of positionsForOrg"
-                [class.slot-taken]="isPositionTaken(p)"
-                [class.slot-target]="form.position === p && !isPositionTaken(p)"
-              >
-                {{ p }}{{ isPositionTaken(p) ? ' \u2713' : '' }}
-              </div>
-            </div>
-          </div>
-        </ng-container>
-      </div>
-      <div class="modal-footer">
-        <button class="btn-cancel" (click)="closeModal()" [disabled]="saving">Cancel</button>
-        <button class="btn-save" (click)="save()" [disabled]="saving || positionConflict">
-          <span *ngIf="!saving">Save Candidate</span>
-          <span *ngIf="saving" class="saving-wrap">
-            <svg
-              class="spin"
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-            </svg>
-            Saving…
-          </span>
-        </button>
       </div>
     </div>
   </div>

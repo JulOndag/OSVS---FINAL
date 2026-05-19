@@ -37,7 +37,6 @@ const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
   styleUrls: ['./admin-candidates.scss'],
 })
 export class AdminCandidates implements OnInit {
-  // ── Tab & list state ─────────────────────────────────────────
   activeTab: 'candidates' | 'applications' = 'candidates';
   candidates: (Candidate & { electionId?: string; organization?: string })[] = [];
   elections: Election[] = [];
@@ -45,14 +44,12 @@ export class AdminCandidates implements OnInit {
   applications: Application[] = [];
   loadingApps = false;
 
-  // ── Filters ──────────────────────────────────────────────────
   appFilter: 'all' | 'pending' | 'approved' | 'rejected' = 'pending';
   filterStatus: 'all' | 'pending' | 'approved' | 'disqualified' = 'all';
   filterOrg = '';
   filterElection = '';
   searchText = '';
 
-  // ── Register modal ───────────────────────────────────────────
   showModal = false;
   saving = false;
 
@@ -69,14 +66,11 @@ export class AdminCandidates implements OnInit {
     votes: number;
   } = this.emptyForm();
 
-  // ── Tracks the application record tied to the selected candidate ──
   selectedApplication: Application | null = null;
 
-  // ── Detail modal ─────────────────────────────────────────────
   showDetailModal = false;
   detailCandidate: (Candidate & { electionId?: string; organization?: string }) | null = null;
 
-  // ── Constants ────────────────────────────────────────────────
   readonly orgs = ORGANIZATIONS;
   readonly courses = COURSES;
   readonly years = YEARS;
@@ -86,7 +80,6 @@ export class AdminCandidates implements OnInit {
     private auth: AuthService,
   ) {}
 
-  // ── Lifecycle ────────────────────────────────────────────────
   ngOnInit(): void {
     this.load();
     this.loadApplications();
@@ -111,7 +104,6 @@ export class AdminCandidates implements OnInit {
     });
   }
 
-  // ── Computed lists ───────────────────────────────────────────
   get filteredCandidates() {
     return this.candidates.filter((c) => {
       const matchStatus = this.filterStatus === 'all' || c.status === this.filterStatus;
@@ -129,7 +121,6 @@ export class AdminCandidates implements OnInit {
     return this.applications.filter((a) => a.status === this.appFilter);
   }
 
-  // ── Counts ───────────────────────────────────────────────────
   get totalCount() {
     return this.candidates.length;
   }
@@ -146,7 +137,6 @@ export class AdminCandidates implements OnInit {
     return this.applications.filter((a) => a.status === 'pending').length;
   }
 
-  // ── Helpers ──────────────────────────────────────────────────
   electionName(id: string): string {
     return this.elections.find((e) => e.id === id)?.name ?? '—';
   }
@@ -182,7 +172,6 @@ export class AdminCandidates implements OnInit {
     return this.takenPositions.includes(pos);
   }
 
-  // ── Slot / position helpers ───────────────────────────────────
   get positionsForOrg(): string[] {
     return POSITIONS[this.form.organization] ?? [];
   }
@@ -218,19 +207,14 @@ export class AdminCandidates implements OnInit {
     return this.positionsForOrg.length;
   }
 
-  // ── Applicants filtered by selected position ──────────────────
-  // -- Approved applicants for the selected election --
   get approvedApplicants(): Application[] {
     if (!this.form.electionId) return [];
-    return this.applications.filter((a) => {
-      const isApproved = a.status === 'approved';
-      const matchElection = (a as any).electionId === this.form.electionId;
-      return isApproved && matchElection;
-    });
+    return this.applications.filter(
+      (a) => a.status === 'approved' && (a as any).electionId === this.form.electionId,
+    );
   }
 
   onNameSelected(name: string): void {
-    // Match on name + status=approved + must belong to the selected election
     const app = this.applications.find(
       (a) =>
         a.name === name &&
@@ -242,20 +226,16 @@ export class AdminCandidates implements OnInit {
       this.form = { ...this.emptyForm(), electionId: this.form.electionId, name: '' };
       return;
     }
-    // Lock this application so save() can cross-check it
     this.selectedApplication = app;
-    // Auto-fill all fields from the student's own application data
     this.form.organization = (app as any).organization ?? '';
     this.form.position = app.position ?? '';
     this.form.course = (app as any).course ?? '';
     this.form.year = (app as any).year ?? '';
     this.form.party = (app as any).party ?? '';
     this.form.bio = (app as any).bio ?? '';
-    // Guarantee the election on the form matches the application's electionId
     this.form.electionId = (app as any).electionId ?? this.form.electionId;
   }
 
-  // ── Detail modal ─────────────────────────────────────────────
   openDetail(c: Candidate & { electionId?: string; organization?: string }): void {
     this.detailCandidate = c;
     this.showDetailModal = true;
@@ -265,7 +245,6 @@ export class AdminCandidates implements OnInit {
     this.detailCandidate = null;
   }
 
-  // ── Register modal ────────────────────────────────────────────
   openAdd(): void {
     this.form = this.emptyForm();
     this.selectedApplication = null;
@@ -290,15 +269,12 @@ export class AdminCandidates implements OnInit {
       votes: 0,
     };
   }
+
   onElectionChange(): void {
-    // Reset everything except electionId when election changes
     this.selectedApplication = null;
     this.form = { ...this.emptyForm(), electionId: this.form.electionId };
   }
 
-  // ── Save candidate (admin registers directly) ─────────────────
-  // Admin-registered candidates are auto-approved and go straight
-  // to the candidates collection (and thus the ballot).
   save(): void {
     if (!this.form.name.trim()) {
       Swal.fire('Missing field', 'Full Name is required.', 'warning');
@@ -312,19 +288,17 @@ export class AdminCandidates implements OnInit {
       Swal.fire('Missing field', 'Please select an Election.', 'warning');
       return;
     }
-    // Cross-validate: the selected application must belong to the chosen election
     if (this.selectedApplication) {
       const appElectionId = (this.selectedApplication as any).electionId ?? '';
       if (appElectionId && appElectionId !== this.form.electionId) {
         Swal.fire({
           icon: 'error',
           title: 'Election Mismatch',
-          text: `${this.form.name} applied for "${this.electionName(appElectionId)}", not the selected election. Please select the correct election first.`,
+          text: `${this.form.name} applied for "${this.electionName(appElectionId)}", not the selected election.`,
         });
         return;
       }
     }
-
     if (this.positionConflict) {
       Swal.fire({
         icon: 'warning',
@@ -333,9 +307,7 @@ export class AdminCandidates implements OnInit {
       });
       return;
     }
-
     this.saving = true;
-
     this.svc
       .addCandidate({
         name: this.form.name.trim(),
@@ -345,7 +317,7 @@ export class AdminCandidates implements OnInit {
         bio: this.form.bio.trim(),
         course: this.form.course,
         year: this.form.year,
-        status: 'approved', // admin-registered = instantly on ballot
+        status: 'approved',
         organization: this.form.organization,
         electionId: this.form.electionId,
         registeredAt: new Date().toISOString(),
@@ -361,11 +333,9 @@ export class AdminCandidates implements OnInit {
               createdAt: new Date().toISOString(),
             })
             .subscribe();
-
           this.saving = false;
           this.closeModal();
           this.load();
-
           Swal.fire({
             icon: 'success',
             title: 'Candidate Registered!',
@@ -381,14 +351,12 @@ export class AdminCandidates implements OnInit {
       });
   }
 
-  // ── Set status (approve / disqualify on candidates tab) ───────
   setStatus(
     c: Candidate & { electionId?: string; organization?: string },
     status: 'approved' | 'disqualified',
   ): void {
     const label = status === 'approved' ? 'Approve' : 'Disqualify';
     const color = status === 'approved' ? '#22c55e' : '#ef4444';
-
     Swal.fire({
       title: `${label} candidate?`,
       text: c.name,
@@ -414,44 +382,32 @@ export class AdminCandidates implements OnInit {
     });
   }
 
-  // ── Delete ────────────────────────────────────────────────────
-  delete(c: Candidate): void {
+  archive(c: Candidate): void {
     Swal.fire({
-      title: 'Delete candidate?',
-      text: `Remove ${c.name} permanently?`,
+      title: 'Archive candidate?',
+      text: `${c.name} will be archived.`,
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: '#ef4444',
-      confirmButtonText: 'Delete',
+      confirmButtonColor: '#f59e0b',
+      confirmButtonText: 'Archive',
     }).then((r) => {
       if (!r.isConfirmed) return;
       this.svc.deleteCandidate(c.id).subscribe(() => {
         this.svc
           .addAuditLog({
-            action: 'CANDIDATE_DELETED',
+            action: 'CANDIDATE_ARCHIVED',
             performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
-            details: `Deleted candidate ${c.name} (${c.position})`,
+            details: `Archived candidate ${c.name} (${c.position})`,
             targetId: c.id,
             createdAt: new Date().toISOString(),
           })
           .subscribe();
         this.load();
-        Swal.fire({ icon: 'success', title: 'Deleted', timer: 900, showConfirmButton: false });
+        Swal.fire({ icon: 'success', title: 'Archived', timer: 1000, showConfirmButton: false });
       });
     });
   }
 
-  // ── Approve application → auto-creates candidate on ballot ────
-  //
-  // Flow:
-  //   1. Mark application as 'approved' in /applications
-  //   2. addCandidateFromApplication() checks /candidates for existing
-  //      applicationId — prevents duplicates if clicked twice
-  //   3. New candidate doc is status:'approved' + electionId set
-  //      → getCandidatesByElection() on the ballot picks it up instantly
-  //   4. Notify student via /notifications
-  //   5. Write audit log
-  //
   approveApplication(app: Application): void {
     Swal.fire({
       title: 'Approve application?',
@@ -462,12 +418,9 @@ export class AdminCandidates implements OnInit {
       confirmButtonText: 'Approve',
     }).then((r) => {
       if (!r.isConfirmed) return;
-
-      // Step 1 — mark application approved
       this.svc.updateApplication({ ...app, status: 'approved' }).subscribe(() => {
-        // Step 2 & 3 — create candidate doc (duplicate-safe)
-        this.svc.addCandidateFromApplication(app).subscribe(() => {
-          // Step 4 — notify student (real-time via listWhere on their side)
+        const resolvedPhoto = (app as any).photoUrl || app.photo || '';
+        this.svc.addCandidateFromApplication(app, { photo: resolvedPhoto }).subscribe(() => {
           this.svc
             .addNotification({
               role: 'student',
@@ -479,8 +432,6 @@ export class AdminCandidates implements OnInit {
               seen: false,
             })
             .subscribe();
-
-          // Step 5 — audit log
           this.svc
             .addAuditLog({
               action: 'CANDIDATE_APPROVED',
@@ -490,10 +441,8 @@ export class AdminCandidates implements OnInit {
               createdAt: new Date().toISOString(),
             })
             .subscribe();
-
           this.load();
           this.loadApplications();
-
           Swal.fire({
             icon: 'success',
             title: 'Approved!',
@@ -506,7 +455,6 @@ export class AdminCandidates implements OnInit {
     });
   }
 
-  // ── Reject application ────────────────────────────────────────
   rejectApplication(app: Application): void {
     Swal.fire({
       title: 'Disqualify application?',
@@ -517,7 +465,6 @@ export class AdminCandidates implements OnInit {
       confirmButtonText: 'Disqualify',
     }).then((r) => {
       if (!r.isConfirmed) return;
-
       this.svc.updateApplication({ ...app, status: 'rejected' }).subscribe(() => {
         this.svc
           .addNotification({
@@ -530,7 +477,6 @@ export class AdminCandidates implements OnInit {
             seen: false,
           })
           .subscribe();
-
         this.svc
           .addAuditLog({
             action: 'CANDIDATE_DISQUALIFIED',
@@ -540,7 +486,6 @@ export class AdminCandidates implements OnInit {
             createdAt: new Date().toISOString(),
           })
           .subscribe();
-
         this.loadApplications();
         Swal.fire({ icon: 'info', title: 'Disqualified', timer: 1000, showConfirmButton: false });
       });

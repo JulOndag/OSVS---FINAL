@@ -65,7 +65,6 @@
         <div class="kpi-detail">{{ activeElection?.name || 'None running' }}</div>
       </div>
     </div>
-
     <div class="kpi-card kpi-upcoming">
       <div class="kpi-icon">
         <svg
@@ -88,7 +87,6 @@
         <div class="kpi-detail">Scheduled elections</div>
       </div>
     </div>
-
     <div class="kpi-card kpi-apps">
       <div class="kpi-icon">
         <svg
@@ -111,7 +109,6 @@
         <div class="kpi-detail">Awaiting review</div>
       </div>
     </div>
-
     <div class="kpi-card kpi-completed">
       <div class="kpi-icon">
         <svg
@@ -134,9 +131,6 @@
     </div>
   </div>
 
-  <!-- ══════════════════════════════════════════════════════════
-       MAIN GRID
-  ══════════════════════════════════════════════════════════ -->
   <div class="main-grid">
     <!-- ── Elections Panel ───────────────────────────────────── -->
     <section class="panel panel-elections">
@@ -178,7 +172,8 @@
                     <rect x="3" y="4" width="18" height="18" rx="2" />
                     <line x1="3" y1="10" x2="21" y2="10" />
                   </svg>
-                  {{ e.startDate | date: 'MMM d' }} – {{ e.endDate | date: 'MMM d, y' }}
+                  {{ e.startDate | date: 'MMM d, h:mm a' }} –
+                  {{ e.endDate | date: 'MMM d, y, h:mm a' }}
                 </span>
                 <span class="ecard-status-pill" [ngClass]="statusClass(e.status)">{{
                   e.status
@@ -213,6 +208,8 @@
                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
               </svg>
             </button>
+
+            <!-- Audit — completed only -->
             <button
               class="btn-icon btn-audit"
               title="Audit"
@@ -231,6 +228,8 @@
                 <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
               </svg>
             </button>
+
+            <!-- Results — completed only -->
             <button
               class="btn-icon btn-results"
               title="View Results"
@@ -250,13 +249,13 @@
                 <line x1="6" y1="20" x2="6" y2="14" />
               </svg>
             </button>
+
             <button class="btn-start" (click)="start(e)" *ngIf="e.status === 'upcoming'">
               Start
             </button>
             <button class="btn-end" (click)="end(e)" *ngIf="e.status === 'active'">End</button>
 
-            <!-- ── DELETE — now shows on ALL statuses ── -->
-            <button class="btn-icon btn-delete" title="Delete" (click)="delete(e)">
+            <button class="btn-icon btn-archive" title="Archive" (click)="archive(e)">
               <svg
                 width="14"
                 height="14"
@@ -265,9 +264,9 @@
                 stroke="currentColor"
                 stroke-width="2"
               >
-                <polyline points="3 6 5 6 21 6" />
-                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                <path d="M10 11v6M14 11v6" />
+                <polyline points="21 8 21 21 3 21 3 8" />
+                <rect x="1" y="3" width="22" height="5" />
+                <line x1="10" y1="12" x2="14" y2="12" />
               </svg>
             </button>
           </div>
@@ -341,71 +340,107 @@
   </div>
 
   <!-- ══════════════════════════════════════════════════════════
-       RESULTS PANEL
+       RESULTS MODAL
   ══════════════════════════════════════════════════════════ -->
-  <section class="panel panel-results" *ngIf="selectedResultElection">
-    <div class="panel-head">
-      <div class="panel-title-row">
-        <h2>Results — {{ selectedResultElection.name }}</h2>
-        <span class="results-votes-badge">
-          {{ selectedResultElection.voted }} / {{ selectedResultElection.totalVoters }} votes
-        </span>
-      </div>
-      <p class="panel-sub">Live vote tallies by position</p>
-    </div>
-
-    <div class="loading-state" *ngIf="loadingResults">
-      <div class="spinner"></div>
-      Loading results…
-    </div>
-
-    <div class="results-grid" *ngIf="!loadingResults && resultsByPosition.length > 0">
-      <div class="result-card" *ngFor="let group of resultsByPosition; let i = index">
-        <div class="result-card-head">
-          <div class="result-position">{{ group.position }}</div>
-          <div class="result-total">{{ group.total }} votes</div>
-        </div>
-
-        <div class="result-chart-wrap">
-          <canvas [id]="'pie-admin-' + i" width="130" height="130"></canvas>
-          <div class="result-chart-center" *ngIf="group.total === 0">
-            <span class="no-votes-label">No votes</span>
+  <div class="modal-overlay" *ngIf="showResultsModal" (click)="closeResults()">
+    <div class="modal-box modal-results" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon modal-icon-results">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <line x1="18" y1="20" x2="18" y2="10" />
+              <line x1="12" y1="20" x2="12" y2="4" />
+              <line x1="6" y1="20" x2="6" y2="14" />
+            </svg>
+          </div>
+          <div>
+            <h3>Results — {{ selectedResultElection?.name }}</h3>
+            <p class="modal-sub">Vote tallies by position</p>
           </div>
         </div>
+        <div class="modal-header-right">
+          <span class="results-votes-badge">
+            {{ selectedResultElection?.voted }} / {{ selectedResultElection?.totalVoters }} votes
+          </span>
+          <button class="btn-close" (click)="closeResults()">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+      </div>
 
-        <div class="result-legend">
-          <div
-            class="result-row"
-            *ngFor="let c of group.candidates; let j = index"
-            [class.result-winner]="isWinner(c, group)"
-          >
-            <span class="result-dot" [style.background]="pieColors[j % pieColors.length]"></span>
-            <div class="result-cand-info">
-              <span class="result-cand-name">{{ c.name }}</span>
-              <span class="winner-crown" *ngIf="isWinner(c, group)">👑</span>
+      <div class="modal-body results-modal-body">
+        <div class="loading-state" *ngIf="loadingResults">
+          <div class="spinner"></div>
+          Loading results…
+        </div>
+
+        <div class="results-grid" *ngIf="!loadingResults && resultsByPosition.length > 0">
+          <div class="result-card" *ngFor="let group of resultsByPosition; let i = index">
+            <div class="result-card-head">
+              <div class="result-position">{{ group.position }}</div>
+              <div class="result-total">{{ group.total }} votes</div>
             </div>
-            <div class="result-bar-wrap">
-              <div class="result-bar-track">
-                <div
-                  class="result-bar-fill"
-                  [style.width.%]="getPercent(c.votes, group.total)"
-                  [style.background]="pieColors[j % pieColors.length]"
-                ></div>
+            <div class="result-chart-wrap">
+              <canvas [id]="'pie-admin-' + i" width="130" height="130"></canvas>
+              <div class="result-chart-center" *ngIf="group.total === 0">
+                <span class="no-votes-label">No votes</span>
               </div>
-              <span class="result-pct">{{ getPercent(c.votes, group.total) }}%</span>
             </div>
-            <span class="result-votes">{{ c.votes }}</span>
+            <div class="result-legend">
+              <div
+                class="result-row"
+                *ngFor="let c of group.candidates; let j = index"
+                [class.result-winner]="isWinner(c, group)"
+              >
+                <span
+                  class="result-dot"
+                  [style.background]="pieColors[j % pieColors.length]"
+                ></span>
+                <div class="result-cand-info">
+                  <span class="result-cand-name">{{ c.name }}</span>
+                  <span class="winner-crown" *ngIf="isWinner(c, group)">👑</span>
+                </div>
+                <div class="result-bar-wrap">
+                  <div class="result-bar-track">
+                    <div
+                      class="result-bar-fill"
+                      [style.width.%]="getPercent(c.votes, group.total)"
+                      [style.background]="pieColors[j % pieColors.length]"
+                    ></div>
+                  </div>
+                  <span class="result-pct">{{ getPercent(c.votes, group.total) }}%</span>
+                </div>
+                <span class="result-votes">{{ c.votes }}</span>
+              </div>
+            </div>
           </div>
+        </div>
+
+        <div class="empty-state" *ngIf="!loadingResults && resultsByPosition.length === 0">
+          <div class="empty-icon">📊</div>
+          <p>No results yet.</p>
+          <span>No candidates found for this election.</span>
         </div>
       </div>
     </div>
-
-    <div class="empty-state" *ngIf="!loadingResults && resultsByPosition.length === 0">
-      <div class="empty-icon">📊</div>
-      <p>No results yet.</p>
-      <span>No candidates found for this election.</span>
-    </div>
-  </section>
+  </div>
 
   <!-- ══════════════════════════════════════════════════════════
        ELECTION MODAL
@@ -450,7 +485,6 @@
           </svg>
         </button>
       </div>
-
       <div class="modal-body">
         <div class="form-group">
           <label>Election Name <span class="req">*</span></label>
@@ -470,8 +504,18 @@
             <input [(ngModel)]="form.startDate" type="date" />
           </div>
           <div class="form-group">
+            <label>Start Time <span class="req">*</span></label>
+            <input [(ngModel)]="form.startTime" type="time" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
             <label>End Date <span class="req">*</span></label>
             <input [(ngModel)]="form.endDate" type="date" />
+          </div>
+          <div class="form-group">
+            <label>End Time <span class="req">*</span></label>
+            <input [(ngModel)]="form.endTime" type="time" />
           </div>
         </div>
         <div class="form-group">
@@ -479,7 +523,6 @@
           <input [(ngModel)]="form.totalPositions" type="number" min="1" max="50" />
         </div>
       </div>
-
       <div class="modal-footer">
         <button class="btn-cancel" (click)="closeModal()">Cancel</button>
         <button
@@ -534,7 +577,6 @@
           </svg>
         </button>
       </div>
-
       <div class="modal-body">
         <div class="form-group">
           <label>Full Name <span class="req">*</span></label>
@@ -579,7 +621,6 @@
           participation stats.
         </div>
       </div>
-
       <div class="modal-footer">
         <button class="btn-cancel" (click)="closeAccountModal()" [disabled]="creatingAccount">
           Cancel
@@ -644,13 +685,11 @@
           </svg>
         </button>
       </div>
-
       <div class="modal-body">
         <div class="loading-state" *ngIf="auditLoading">
           <div class="spinner"></div>
           Running audit checks…
         </div>
-
         <div class="audit-checks" *ngIf="!auditLoading">
           <div class="audit-overall" [ngClass]="'overall-' + auditOverall">
             <span class="audit-overall-icon">
@@ -669,7 +708,6 @@
               <div class="audit-overall-sub">{{ auditChecks.length }} checks completed</div>
             </div>
           </div>
-
           <div
             class="audit-check-row"
             *ngFor="let check of auditChecks"
@@ -681,7 +719,6 @@
               <div class="check-detail">{{ check.detail }}</div>
             </div>
           </div>
-
           <div class="form-group audit-note-group">
             <label>Audit Note</label>
             <textarea
@@ -692,7 +729,6 @@
           </div>
         </div>
       </div>
-
       <div class="modal-footer audit-footer" *ngIf="!auditLoading">
         <button class="btn-cancel" (click)="closeAudit()">Close</button>
         <button class="btn-flag" (click)="flag()">⚠️ Flag</button>

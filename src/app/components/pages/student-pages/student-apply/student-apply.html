@@ -2,12 +2,12 @@
   <div class="apply-header">
     <div class="apply-eyebrow">
       <span class="eyebrow-dot"></span>
-      Student Council Election
     </div>
     <h1>Run for <span class="hero-accent">Office</span></h1>
     <p>Submit your candidacy and let your voice shape the future of the student body.</p>
   </div>
 
+  <!-- STEPS BAR -->
   <div class="steps-bar">
     <div class="step" [class.active]="currentStep >= 1" [class.done]="currentStep > 1">
       <div class="step-circle">
@@ -29,6 +29,7 @@
         <span class="step-label">Profile</span>
       </div>
     </div>
+
     <div class="step-line" [class.done]="currentStep > 1"></div>
 
     <div class="step" [class.active]="currentStep >= 2" [class.done]="currentStep > 2">
@@ -51,6 +52,7 @@
         <span class="step-label">Platform</span>
       </div>
     </div>
+
     <div class="step-line" [class.done]="currentStep > 2"></div>
 
     <div class="step" [class.active]="currentStep >= 3" [class.done]="currentStep > 3">
@@ -73,541 +75,365 @@
         <span class="step-label">Requirements</span>
       </div>
     </div>
+
     <div class="step-line" [class.done]="currentStep > 3"></div>
 
     <div class="step" [class.active]="currentStep >= 4">
-      <div class="step-circle"><span>4</span></div>
+      <div class="step-circle">4</div>
       <div class="step-text">
         <span class="step-num">Step 4</span>
-        <span class="step-label">Confirm</span>
+        <span class="step-label">Complete</span>
       </div>
     </div>
   </div>
 
-  <div class="form-card" *ngIf="currentStep === 1">
-    <div class="card-head">
-      <div class="card-icon">
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-        >
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
-        </svg>
-      </div>
-      <div class="card-head-text">
-        <h2>Basic Information</h2>
-        <p>Tell us who you are and what position you're running for.</p>
-      </div>
-      <div class="step-pill">1 of 3</div>
+  <!-- ══════════════════════════════════════════════════════
+       STEP 1 — PROFILE
+  ══════════════════════════════════════════════════════ -->
+  <div class="step-card" *ngIf="currentStep === 1">
+    <div class="step-card-header">
+      <h2>Candidate Profile</h2>
+      <p>Fill in your personal and candidacy details</p>
     </div>
 
-    <!-- Election selector -->
-    <div class="election-picker-wrap">
-      <div class="election-picker-label">
+    <div class="step-card-body">
+      <!-- Election -->
+      <div class="form-group">
+        <label>Select Election <span class="req">*</span></label>
+        <select [(ngModel)]="form.electionId" (change)="onElectionChange()">
+          <option value="">— Choose an election —</option>
+          <option *ngFor="let e of elections" [value]="e.id">{{ e.name }}</option>
+        </select>
+        <span class="form-hint" *ngIf="elections.length === 0"
+          >No active or upcoming elections available.</span
+        >
+      </div>
+
+      <!-- Photo Upload -->
+      <div class="form-group">
+        <label>Candidate Photo</label>
+        <div class="photo-upload-wrap">
+          <div class="photo-preview" *ngIf="photoPreview">
+            <img [src]="photoPreview" alt="Photo preview" />
+            <button class="btn-remove-photo" (click)="removePhoto()" type="button">✕</button>
+          </div>
+          <div class="photo-placeholder" *ngIf="!photoPreview">
+            <div class="photo-initial">{{ getInitial(form.name) }}</div>
+          </div>
+          <div class="photo-upload-actions">
+            <label class="btn-upload" for="photoInput">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              Upload Photo
+            </label>
+            <input
+              id="photoInput"
+              type="file"
+              accept="image/*"
+              (change)="onPhotoSelected($event)"
+              style="display: none"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Full Name <span class="req">*</span></label>
+          <input type="text" [(ngModel)]="form.name" placeholder="e.g. Juan Dela Cruz" />
+        </div>
+        <div class="form-group">
+          <label>Age</label>
+          <input type="number" [(ngModel)]="form.age" placeholder="e.g. 19" min="15" max="30" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Course <span class="req">*</span></label>
+          <select [(ngModel)]="form.course">
+            <option [ngValue]="null">— Select course —</option>
+            <option *ngFor="let c of courses" [value]="c">{{ c }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Year Level <span class="req">*</span></label>
+          <select [(ngModel)]="form.year">
+            <option [ngValue]="null">— Select year —</option>
+            <option *ngFor="let y of years" [value]="y">Year {{ y }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Position Running For <span class="req">*</span></label>
+          <select [(ngModel)]="form.position">
+            <option [ngValue]="null">— Select position —</option>
+            <option *ngFor="let p of positions" [value]="p">{{ p }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Party Affiliation</label>
+          <select [(ngModel)]="form.party">
+            <option [ngValue]="null">— Select party —</option>
+            <option *ngFor="let p of parties" [value]="p">{{ p }}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-card-footer">
+      <span></span>
+      <button
+        class="btn-next"
+        (click)="nextStep()"
+        [disabled]="!form.electionId || !form.name || !form.position || !form.course || !form.year"
+      >
+        Next: Platform
         <svg
           width="14"
           height="14"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          stroke-width="2"
+          stroke-width="2.5"
         >
-          <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-          <line x1="16" y1="2" x2="16" y2="6" />
-          <line x1="8" y1="2" x2="8" y2="6" />
-          <line x1="3" y1="10" x2="21" y2="10" />
+          <polyline points="9 18 15 12 9 6" />
         </svg>
-        Election <span class="req-star">*</span>
-      </div>
+      </button>
+    </div>
+  </div>
 
-      <!-- No elections available -->
-      <div class="election-none" *ngIf="elections.length === 0">
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <circle cx="12" cy="12" r="10" />
-          <line x1="12" y1="8" x2="12" y2="12" />
-          <line x1="12" y1="16" x2="12.01" y2="16" />
-        </svg>
-        No open elections at this time. Check back later.
-      </div>
+  <!-- ══════════════════════════════════════════════════════
+       STEP 2 — PLATFORM / BIO
+  ══════════════════════════════════════════════════════ -->
+  <div class="step-card" *ngIf="currentStep === 2">
+    <div class="step-card-header">
+      <h2>Your Platform</h2>
+      <p>Tell voters what you stand for and what you'll do if elected</p>
+    </div>
 
-      <!-- Election cards -->
-      <div class="election-cards" *ngIf="elections.length > 0">
-        <label
-          class="election-card"
-          *ngFor="let e of elections"
-          [class.selected]="form.electionId === e.id"
-        >
-          <input
-            type="radio"
-            name="electionChoice"
-            [value]="e.id"
-            [(ngModel)]="form.electionId"
-            (ngModelChange)="onElectionChange()"
-            hidden
-          />
-          <div class="election-card-inner">
-            <div class="election-card-left">
-              <div class="election-radio-dot" [class.active]="form.electionId === e.id">
-                <div class="election-radio-inner"></div>
-              </div>
-            </div>
-            <div class="election-card-body">
-              <div class="election-card-name">{{ e.name }}</div>
-              <div class="election-card-meta">
-                <span
-                  class="election-status-chip"
-                  [class.active]="e.status === 'active'"
-                  [class.upcoming]="e.status === 'upcoming'"
-                >
-                  {{ e.status | titlecase }}
-                </span>
-                <span *ngIf="e.startDate">{{ e.startDate | date: 'MMM d, y' }}</span>
-              </div>
-            </div>
+    <div class="step-card-body">
+      <div class="candidate-preview">
+        <div class="preview-avatar">
+          <img *ngIf="photoPreview" [src]="photoPreview" alt="photo" />
+          <span *ngIf="!photoPreview">{{ getInitial(form.name) }}</span>
+        </div>
+        <div class="preview-info">
+          <div class="preview-name">{{ form.name || 'Your Name' }}</div>
+          <div class="preview-meta">
+            {{ form.position || 'Position' }} · {{ form.party || 'Independent' }}
           </div>
-        </label>
+          <div class="preview-meta">
+            {{ form.course || 'Course' }} · Year {{ form.year || '—' }}
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Campaign Bio / Platform Statement</label>
+        <textarea
+          [(ngModel)]="form.bio"
+          rows="6"
+          placeholder="Share your vision, goals, and why you're running for this position…"
+        ></textarea>
+        <span class="form-hint">{{ form.bio?.length || 0 }} characters — aim for at least 100</span>
       </div>
     </div>
 
-    <div class="photo-row">
-      <div class="photo-circle" [class.has-photo]="photoPreview">
-        <img *ngIf="photoPreview" [src]="photoPreview" alt="Preview" class="photo-img" />
-        <div *ngIf="!photoPreview" class="photo-placeholder">
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.4"
-          >
-            <circle cx="12" cy="8" r="4" />
-            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
-          </svg>
+    <div class="step-card-footer">
+      <button class="btn-back" (click)="prevStep()">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+        >
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+        Back
+      </button>
+      <button class="btn-next" (click)="nextStep()">
+        Next: Requirements
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+        >
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       STEP 3 — REQUIREMENTS
+  ══════════════════════════════════════════════════════ -->
+  <div class="step-card" *ngIf="currentStep === 3">
+    <div class="step-card-header">
+      <h2>Eligibility Requirements</h2>
+      <p>Confirm you meet all requirements to run for office</p>
+    </div>
+
+    <div class="step-card-body">
+      <div class="req-progress">
+        <div class="req-progress-label">
+          <span>Requirements met</span>
+          <strong>{{ reqCount() }} / 6</strong>
+        </div>
+        <div class="req-progress-track">
+          <div class="req-progress-fill" [style.width.%]="(reqCount() / 6) * 100"></div>
         </div>
       </div>
-      <div class="photo-info">
-        <div class="photo-label-row">
-          <span class="photo-label">Profile Photo</span>
-          <span class="optional-tag">Optional</span>
-        </div>
-        <div class="photo-actions">
-          <label class="btn-upload">
+
+      <div class="req-list">
+        <label class="req-item" [class.checked]="form.requirements.enrollment">
+          <input type="checkbox" [(ngModel)]="form.requirements.enrollment" />
+          <div class="req-check">
             <svg
+              *ngIf="form.requirements.enrollment"
               width="12"
               height="12"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              stroke-width="2.2"
+              stroke-width="3"
             >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="17 8 12 3 7 8" />
-              <line x1="12" y1="3" x2="12" y2="15" />
+              <polyline points="20 6 9 17 4 12" />
             </svg>
-            {{ photoPreview ? 'Change Photo' : 'Upload Photo' }}
-            <input type="file" accept="image/*" (change)="onPhotoSelected($event)" hidden />
-          </label>
-          <button *ngIf="photoPreview" type="button" class="btn-remove" (click)="removePhoto()">
-            <svg
-              width="11"
-              height="11"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-            >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-            Remove
-          </button>
-        </div>
-        <span class="photo-hint">JPG or PNG · max 2 MB</span>
-      </div>
-    </div>
-
-    <div class="fields">
-      <div class="field-row">
-        <div class="field">
-          <label>Full Name <span class="req-star">*</span></label>
-          <input [(ngModel)]="form.name" type="text" placeholder="e.g. Maria Santos" />
-        </div>
-        <div class="field">
-          <label>Party Affiliation</label>
-          <select [(ngModel)]="form.party">
-            <option [ngValue]="null" disabled>Select Party</option>
-            <option *ngFor="let p of parties" [value]="p">{{ p }}</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="field-row">
-        <div class="field">
-          <label>Position Running For <span class="req-star">*</span></label>
-          <select [(ngModel)]="form.position">
-            <option [ngValue]="null" disabled>Select Position</option>
-            <option *ngFor="let p of positions" [value]="p">{{ p }}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>Course <span class="req-star">*</span></label>
-          <select [(ngModel)]="form.course">
-            <option [ngValue]="null" disabled>Select Course</option>
-            <option *ngFor="let c of courses" [value]="c">{{ c }}</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="field-row">
-        <div class="field">
-          <label>Year Level</label>
-          <select [(ngModel)]="form.year">
-            <option [ngValue]="null" disabled>Select Year</option>
-            <option *ngFor="let y of years" [value]="y">Year {{ y }}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>Age <span class="req-star">*</span></label>
-          <input [(ngModel)]="form.age" type="number" placeholder="e.g. 20" min="15" max="35" />
-        </div>
-      </div>
-    </div>
-
-    <div class="card-footer">
-      <div class="footer-hint">
-        <svg
-          width="13"
-          height="13"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <circle cx="12" cy="12" r="10" />
-          <line x1="12" y1="8" x2="12" y2="12" />
-          <line x1="12" y1="16" x2="12.01" y2="16" />
-        </svg>
-        Fields marked <span class="req-star">*</span> are required
-      </div>
-      <button
-        class="btn-next"
-        (click)="nextStep()"
-        [disabled]="!form.electionId || !form.name || !form.position || !form.course"
-      >
-        Continue
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5"
-        >
-          <path d="M5 12h14M12 5l7 7-7 7" />
-        </svg>
-      </button>
-    </div>
-  </div>
-
-  <!-- ══════════════════════════════════════════════════════════
-       STEP 2 — Platform
-  ══════════════════════════════════════════════════════════ -->
-  <div class="form-card" *ngIf="currentStep === 2">
-    <div class="card-head">
-      <div class="card-icon">
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-        >
-          <path d="M12 20h9" />
-          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-        </svg>
-      </div>
-      <div class="card-head-text">
-        <h2>Your Platform</h2>
-        <p>Share your vision, goals, and why students should vote for you.</p>
-      </div>
-      <div class="step-pill">2 of 3</div>
-    </div>
-
-    <div class="fields">
-      <div class="field">
-        <label>Platform &amp; Advocacy</label>
-        <div class="textarea-wrap">
-          <textarea
-            [(ngModel)]="form.bio"
-            rows="7"
-            placeholder="What will you do for your fellow students? Share your goals, plans, and what makes you the right candidate..."
-          ></textarea>
-          <span class="char-count">{{ form.bio?.length || 0 }} / 1000</span>
-        </div>
-      </div>
-
-      <!-- Live preview card -->
-      <div class="preview-card" *ngIf="form.name || form.bio">
-        <div class="preview-header">
-          <div class="preview-label">
-            <svg
-              width="11"
-              height="11"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
-            Live Preview
-          </div>
-          <span class="preview-hint">How voters will see you</span>
-        </div>
-        <div class="preview-body">
-          <div class="preview-avatar">{{ getInitial(form.name) }}</div>
-          <div class="preview-info">
-            <div class="preview-name">{{ form.name || 'Your Name' }}</div>
-            <div class="preview-pos">
-              <span class="preview-pos-chip">{{ form.position || 'Position' }}</span>
-              <span class="preview-party">{{ form.party || 'Independent' }}</span>
-            </div>
-            <div class="preview-bio">{{ form.bio || 'Your platform will appear here...' }}</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card-footer">
-      <button class="btn-back" (click)="prevStep()">
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5"
-        >
-          <path d="M19 12H5M12 19l-7-7 7-7" />
-        </svg>
-        Back
-      </button>
-      <button class="btn-next" (click)="nextStep()">
-        Continue
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5"
-        >
-          <path d="M5 12h14M12 5l7 7-7 7" />
-        </svg>
-      </button>
-    </div>
-  </div>
-
-  <div class="form-card" *ngIf="currentStep === 3">
-    <div class="card-head">
-      <div class="card-icon">
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-        >
-          <path d="M9 11l3 3L22 4" />
-          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-        </svg>
-      </div>
-      <div class="card-head-text">
-        <h2>Requirements Checklist</h2>
-        <p>Confirm you have completed all eligibility requirements.</p>
-      </div>
-      <div class="step-pill">3 of 3</div>
-    </div>
-
-    <div class="fields">
-      <div class="req-progress">
-        <div class="req-progress-top">
-          <div class="req-progress-info">
-            <span class="req-progress-label">Requirements completed</span>
-            <span class="req-progress-count" [class.complete]="reqCount() === 6">
-              {{ reqCount() }}<span class="req-progress-total"> / 6</span>
-            </span>
-          </div>
-          <span class="req-pct" [class.complete]="reqCount() === 6">
-            {{ Math.round((reqCount() / 6) * 100) }}%
-          </span>
-        </div>
-        <div class="req-bar-track">
-          <div class="req-bar-fill" [style.width.%]="(reqCount() / 6) * 100"></div>
-        </div>
-      </div>
-
-      <div class="req-grid">
-        <label class="req-item" [class.checked]="form.requirements.enrollment">
-          <div class="req-checkbox">
-            <input type="checkbox" [(ngModel)]="form.requirements.enrollment" />
-            <div class="custom-check">
-              <svg
-                *ngIf="form.requirements.enrollment"
-                width="10"
-                height="10"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="3.5"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            </div>
           </div>
           <div class="req-text">
-            <span class="req-name">Enrollment Certificate</span>
-            <span class="req-desc">Current semester enrollment</span>
+            <span class="req-title">Certificate of Enrollment</span>
+            <span class="req-desc">Currently enrolled for the current semester</span>
           </div>
         </label>
 
         <label class="req-item" [class.checked]="form.requirements.goodMoral">
-          <div class="req-checkbox">
-            <input type="checkbox" [(ngModel)]="form.requirements.goodMoral" />
-            <div class="custom-check">
-              <svg
-                *ngIf="form.requirements.goodMoral"
-                width="10"
-                height="10"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="3.5"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            </div>
+          <input type="checkbox" [(ngModel)]="form.requirements.goodMoral" />
+          <div class="req-check">
+            <svg
+              *ngIf="form.requirements.goodMoral"
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
           </div>
           <div class="req-text">
-            <span class="req-name">Good Moral Certificate</span>
-            <span class="req-desc">From the guidance office</span>
+            <span class="req-title">Good Moral Certificate</span>
+            <span class="req-desc">Certificate of good moral character from the registrar</span>
           </div>
         </label>
 
         <label class="req-item" [class.checked]="form.requirements.residency">
-          <div class="req-checkbox">
-            <input type="checkbox" [(ngModel)]="form.requirements.residency" />
-            <div class="custom-check">
-              <svg
-                *ngIf="form.requirements.residency"
-                width="10"
-                height="10"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="3.5"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            </div>
+          <input type="checkbox" [(ngModel)]="form.requirements.residency" />
+          <div class="req-check">
+            <svg
+              *ngIf="form.requirements.residency"
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
           </div>
           <div class="req-text">
-            <span class="req-name">Residency</span>
-            <span class="req-desc">At least 1 year in school</span>
+            <span class="req-title">Residency Requirement</span>
+            <span class="req-desc">Must be a bonafide student for at least one semester</span>
           </div>
         </label>
 
         <label class="req-item" [class.checked]="form.requirements.coc">
-          <div class="req-checkbox">
-            <input type="checkbox" [(ngModel)]="form.requirements.coc" />
-            <div class="custom-check">
-              <svg
-                *ngIf="form.requirements.coc"
-                width="10"
-                height="10"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="3.5"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            </div>
+          <input type="checkbox" [(ngModel)]="form.requirements.coc" />
+          <div class="req-check">
+            <svg
+              *ngIf="form.requirements.coc"
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
           </div>
           <div class="req-text">
-            <span class="req-name">Certificate of Candidacy</span>
-            <span class="req-desc">Signed COC form</span>
+            <span class="req-title">Certificate of Candidacy (COC)</span>
+            <span class="req-desc">Duly accomplished and signed COC form</span>
           </div>
         </label>
 
         <label class="req-item" [class.checked]="form.requirements.noViolations">
-          <div class="req-checkbox">
-            <input type="checkbox" [(ngModel)]="form.requirements.noViolations" />
-            <div class="custom-check">
-              <svg
-                *ngIf="form.requirements.noViolations"
-                width="10"
-                height="10"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="3.5"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            </div>
+          <input type="checkbox" [(ngModel)]="form.requirements.noViolations" />
+          <div class="req-check">
+            <svg
+              *ngIf="form.requirements.noViolations"
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
           </div>
           <div class="req-text">
-            <span class="req-name">No Disciplinary Violations</span>
-            <span class="req-desc">Clean disciplinary record</span>
+            <span class="req-title">No Disciplinary Violations</span>
+            <span class="req-desc">No pending or existing disciplinary cases</span>
           </div>
         </label>
 
         <label class="req-item" [class.checked]="form.requirements.noFailingGrades">
-          <div class="req-checkbox">
-            <input type="checkbox" [(ngModel)]="form.requirements.noFailingGrades" />
-            <div class="custom-check">
-              <svg
-                *ngIf="form.requirements.noFailingGrades"
-                width="10"
-                height="10"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="3.5"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            </div>
+          <input type="checkbox" [(ngModel)]="form.requirements.noFailingGrades" />
+          <div class="req-check">
+            <svg
+              *ngIf="form.requirements.noFailingGrades"
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
           </div>
           <div class="req-text">
-            <span class="req-name">No Failing Grades</span>
-            <span class="req-desc">Passing grades last semester</span>
+            <span class="req-title">No Failing Grades</span>
+            <span class="req-desc">No failing grades in the previous semester</span>
           </div>
         </label>
       </div>
 
-      <!-- Notice bars -->
-      <div class="notice-bar warn" *ngIf="reqCount() < 6">
+      <div class="req-warning" *ngIf="reqCount() < 6">
         <svg
-          width="15"
-          height="15"
+          width="14"
+          height="14"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -617,27 +443,12 @@
           <line x1="12" y1="8" x2="12" y2="12" />
           <line x1="12" y1="16" x2="12.01" y2="16" />
         </svg>
-        You can still proceed — your application will be marked <strong>pending</strong> until
-        verified by ELECOM.
-      </div>
-
-      <div class="notice-bar success" *ngIf="reqCount() === 6">
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-          <polyline points="22 4 12 14.01 9 11.01" />
-        </svg>
-        All requirements met — you're ready to submit!
+        You can still submit with unmet requirements, but your application may be reviewed more
+        carefully.
       </div>
     </div>
 
-    <div class="card-footer">
+    <div class="step-card-footer">
       <button class="btn-back" (click)="prevStep()">
         <svg
           width="14"
@@ -647,11 +458,11 @@
           stroke="currentColor"
           stroke-width="2.5"
         >
-          <path d="M19 12H5M12 19l-7-7 7-7" />
+          <polyline points="15 18 9 12 15 6" />
         </svg>
         Back
       </button>
-      <button class="btn-submit-app" (click)="submitApplication()" [disabled]="submitting">
+      <button class="btn-submit" (click)="submitApplication()" [disabled]="submitting">
         <svg
           *ngIf="!submitting"
           width="14"
@@ -661,151 +472,11 @@
           stroke="currentColor"
           stroke-width="2.5"
         >
-          <path d="M5 12h14M12 5l7 7-7 7" />
+          <polyline points="20 6 9 17 4 12" />
         </svg>
-        <span class="spinner-sm" *ngIf="submitting"></span>
-        {{ submitting ? 'Submitting…' : 'Submit Application' }}
-      </button>
-    </div>
-  </div>
-
-  <
-
-  <div class="form-card confirmation-card" *ngIf="currentStep === 4">
-    <div class="success-banner">
-      <div class="success-icon-ring">
         <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-          <polyline points="22 4 12 14.01 9 11.01" />
-        </svg>
-      </div>
-      <div>
-        <h2>Application Submitted!</h2>
-        <p>Your candidacy is now under review by the Election Committee.</p>
-      </div>
-    </div>
-
-    <div class="fields">
-      <!-- Summary -->
-      <div class="confirm-summary">
-        <div class="confirm-summary-label">Application Summary</div>
-        <div class="confirm-row">
-          <span>Election</span>
-          <strong>{{ selectedElectionName || submittedData?.electionId || 'N/A' }}</strong>
-        </div>
-        <div class="confirm-row">
-          <span>Full Name</span>
-          <strong>{{ submittedData?.name }}</strong>
-        </div>
-        <div class="confirm-row">
-          <span>Position</span>
-          <strong>{{ submittedData?.position }}</strong>
-        </div>
-        <div class="confirm-row">
-          <span>Party</span>
-          <strong>{{ submittedData?.party || 'Independent' }}</strong>
-        </div>
-        <div class="confirm-row">
-          <span>Course</span>
-          <strong>{{ submittedData?.course }}</strong>
-        </div>
-        <div class="confirm-row">
-          <span>Year Level</span>
-          <strong>Year {{ submittedData?.year || '—' }}</strong>
-        </div>
-        <div class="confirm-row">
-          <span>Requirements Met</span>
-          <strong>{{ submittedData?.reqCount }} / 6</strong>
-        </div>
-        <div class="confirm-row">
-          <span>Status</span>
-          <span class="status-pending">
-            <svg width="7" height="7" viewBox="0 0 8 8">
-              <circle cx="4" cy="4" r="4" fill="currentColor" />
-            </svg>
-            Pending Review
-          </span>
-        </div>
-      </div>
-
-      <!-- What happens next -->
-      <div class="next-steps">
-        <div class="next-steps-label">What happens next</div>
-        <div class="next-step-item">
-          <div class="next-step-dot">
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-            >
-              <path d="M9 11l3 3L22 4" />
-              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-            </svg>
-          </div>
-          <div>
-            <div class="next-step-title">ELECOM Review</div>
-            <div class="next-step-desc">
-              Your documents and eligibility will be verified by the Election Committee.
-            </div>
-          </div>
-        </div>
-        <div class="next-step-connector"></div>
-        <div class="next-step-item">
-          <div class="next-step-dot">
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-            >
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-            </svg>
-          </div>
-          <div>
-            <div class="next-step-title">Notification</div>
-            <div class="next-step-desc">
-              You'll be notified via the portal once your application is approved or rejected.
-            </div>
-          </div>
-        </div>
-        <div class="next-step-connector"></div>
-        <div class="next-step-item">
-          <div class="next-step-dot">
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-            >
-              <polygon points="5 3 19 12 5 21 5 3" />
-            </svg>
-          </div>
-          <div>
-            <div class="next-step-title">Campaign Period</div>
-            <div class="next-step-desc">
-              Approved candidates may begin campaigning on the official start date.
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="locked-banner">
-        <svg
+          *ngIf="submitting"
+          class="spin"
           width="14"
           height="14"
           viewBox="0 0 24 24"
@@ -813,10 +484,283 @@
           stroke="currentColor"
           stroke-width="2"
         >
-          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          <path d="M21 12a9 9 0 1 1-6.219-8.56" />
         </svg>
-        Your application is locked. Only one candidacy per student is allowed per election period.
+        {{ submitting ? 'Submitting…' : 'Submit Application' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       STEP 4 — SUCCESS / STATUS
+  ══════════════════════════════════════════════════════ -->
+  <div class="application-success" *ngIf="currentStep === 4">
+    <div class="success-top">
+      <div class="success-icon-wrap">
+        <div
+          class="success-icon"
+          [class.success-icon-approved]="liveApplicationStatus === 'approved'"
+          [class.success-icon-rejected]="liveApplicationStatus === 'rejected'"
+        >
+          <!-- Approved icon -->
+          <svg
+            *ngIf="liveApplicationStatus === 'approved'"
+            width="34"
+            height="34"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+          >
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <polyline points="22 4 12 14.01 9 11.01" />
+          </svg>
+          <!-- Rejected icon -->
+          <svg
+            *ngIf="liveApplicationStatus === 'rejected'"
+            width="34"
+            height="34"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <line x1="15" y1="9" x2="9" y2="15" />
+            <line x1="9" y1="9" x2="15" y2="15" />
+          </svg>
+          <!-- Pending icon -->
+          <svg
+            *ngIf="liveApplicationStatus === 'pending'"
+            width="34"
+            height="34"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Dynamic badge -->
+      <div
+        class="success-badge"
+        [class.badge-approved]="liveApplicationStatus === 'approved'"
+        [class.badge-rejected]="liveApplicationStatus === 'rejected'"
+        [class.badge-pending]="liveApplicationStatus === 'pending'"
+      >
+        <span *ngIf="liveApplicationStatus === 'approved'">✅ Application Approved</span>
+        <span *ngIf="liveApplicationStatus === 'rejected'">❌ Application Disqualified</span>
+        <span *ngIf="liveApplicationStatus === 'pending'">Submission Successful</span>
+      </div>
+
+      <h1 class="success-title">
+        <span *ngIf="liveApplicationStatus === 'approved'">You're on the Ballot!</span>
+        <span *ngIf="liveApplicationStatus === 'rejected'">Application Not Approved</span>
+        <span *ngIf="liveApplicationStatus === 'pending'">Application Submitted!</span>
+      </h1>
+
+      <p class="success-subtitle">
+        <span *ngIf="liveApplicationStatus === 'approved'">
+          Congratulations! Your application has been approved by the Election Committee. You are now
+          an official candidate.
+        </span>
+        <span *ngIf="liveApplicationStatus === 'rejected'">
+          Your application was disqualified by the Election Committee. Please contact the admin for
+          more information.
+        </span>
+        <span *ngIf="liveApplicationStatus === 'pending'">
+          Your candidacy has been successfully submitted and is now under review by the
+          Administration.
+        </span>
+      </p>
+    </div>
+
+    <div class="success-grid">
+      <!-- SUMMARY -->
+      <div class="success-card">
+        <div class="success-card-title">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+          </svg>
+          Application Summary
+        </div>
+        <div class="summary-list">
+          <div class="summary-item">
+            <span class="summary-label">Election</span>
+            <!-- FIX 1: shows name, not raw ID -->
+            <span class="summary-value">{{
+              submittedData?.electionName || submittedData?.electionId || 'N/A'
+            }}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Full Name</span>
+            <span class="summary-value">{{ submittedData?.name }}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Position</span>
+            <span class="summary-value">{{ submittedData?.position }}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Party</span>
+            <span class="summary-value">{{ submittedData?.party || 'Independent' }}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Course</span>
+            <span class="summary-value">{{ submittedData?.course }}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Year Level</span>
+            <span class="summary-value">Year {{ submittedData?.year || '—' }}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Requirements Met</span>
+            <span class="summary-value">{{ submittedData?.reqCount }} / 6</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Status</span>
+            <!-- FIX 2: live dynamic status — never hardcoded -->
+            <span
+              class="summary-status"
+              [class.status-approved]="liveApplicationStatus === 'approved'"
+              [class.status-rejected]="liveApplicationStatus === 'rejected'"
+              [class.status-pending]="liveApplicationStatus === 'pending'"
+            >
+              <span *ngIf="liveApplicationStatus === 'approved'">✅ Approved</span>
+              <span *ngIf="liveApplicationStatus === 'rejected'">❌ Disqualified</span>
+              <span *ngIf="liveApplicationStatus === 'pending'">⏳ Pending Review</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TIMELINE -->
+      <div class="success-card">
+        <div class="success-card-title">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M12 20V10" />
+            <path d="M18 20V4" />
+            <path d="M6 20v-4" />
+          </svg>
+          What Happens Next
+        </div>
+        <div class="timeline">
+          <div class="timeline-item">
+            <div
+              class="timeline-icon"
+              [class.timeline-icon-done]="liveApplicationStatus !== 'pending'"
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <path d="M9 11l3 3L22 4" />
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+              </svg>
+            </div>
+            <div class="timeline-content">
+              <h4>Admin Review</h4>
+              <p>
+                Your eligibility and submitted documents will be reviewed and verified by the Admin.
+              </p>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div
+              class="timeline-icon"
+              [class.timeline-icon-done]="liveApplicationStatus !== 'pending'"
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+            </div>
+            <div class="timeline-content">
+              <h4>Portal Notification</h4>
+              <p>
+                You'll receive an approval or rejection notification directly in the student portal.
+              </p>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div
+              class="timeline-icon"
+              [class.timeline-icon-done]="liveApplicationStatus === 'approved'"
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <polygon points="5 3 19 12 5 21 5 3" />
+              </svg>
+            </div>
+            <div class="timeline-content">
+              <h4>Campaign Period</h4>
+              <p>
+                Approved candidates may officially begin campaigning on the campaign start date.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="locked-banner">
+      <div class="locked-left">
+        <div class="locked-icon">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+        </div>
+        <div class="locked-text">
+          <strong>Application Locked</strong>
+          <span>Only one candidacy per student is allowed during the election period.</span>
+        </div>
+      </div>
+      <div class="confirmation-actions">
+        <button class="btn-dashboard" (click)="goToDashboard()">Back to Dashboard</button>
+        <button class="btn-track" (click)="trackApplication()">Track Application</button>
       </div>
     </div>
   </div>

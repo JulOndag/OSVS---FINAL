@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ElectionService, Candidate } from '../../../../services/election';
+import { forkJoin } from 'rxjs';
 
 @Component({
   selector: 'app-results',
@@ -10,7 +11,6 @@ import { ElectionService, Candidate } from '../../../../services/election';
   styleUrl: './results.scss',
 })
 export class Results implements OnInit {
-
   candidates: Candidate[] = [];
   loading = false;
 
@@ -18,21 +18,39 @@ export class Results implements OnInit {
 
   ngOnInit(): void {
     this.loading = true;
-    this.svc.getCandidates().subscribe(c => {
-      this.candidates = c;
+
+    forkJoin({
+      elections: this.svc.getElections(),
+      candidates: this.svc.getCandidates(),
+    }).subscribe(({ elections, candidates }) => {
+      // ── GATE: only show candidates from CERTIFIED elections ──
+      // auditStatus === 'clean' means admin has audited and certified.
+      // This prevents results from leaking before admin signs off.
+      const certifiedIds = new Set(
+        elections.filter((e) => e.auditStatus === 'clean').map((e) => e.id),
+      );
+
+      this.candidates = candidates.filter(
+        (c) => c.status === 'approved' && c.electionId && certifiedIds.has(c.electionId),
+      );
+
       this.loading = false;
     });
   }
 
   get resultsByPosition(): { position: string; candidates: Candidate[]; totalVotes: number }[] {
     const map = new Map<string, Candidate[]>();
-    for (const c of this.candidates.filter(c => c.status === 'approved')) {
+    for (const c of this.candidates) {
       if (!map.has(c.position)) map.set(c.position, []);
       map.get(c.position)!.push(c);
     }
     return Array.from(map.entries()).map(([position, candidates]) => {
-      const sorted = candidates.sort((a, b) => b.votes - a.votes);
-      return { position, candidates: sorted, totalVotes: sorted.reduce((s, c) => s + c.votes, 0) };
+      const sorted = [...candidates].sort((a, b) => b.votes - a.votes);
+      return {
+        position,
+        candidates: sorted,
+        totalVotes: sorted.reduce((s, c) => s + c.votes, 0),
+      };
     });
   }
 

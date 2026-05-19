@@ -45,15 +45,11 @@ export class Elections implements OnInit {
       return 0;
     }
 
-    return Math.round(
-      (this.activeElection.voted / this.activeElection.totalVoters) * 100,
-    );
+    return Math.round((this.activeElection.voted / this.activeElection.totalVoters) * 100);
   }
 
   getTurnout(e: Election): number {
-    return e.totalVoters > 0
-      ? Math.round((e.voted / e.totalVoters) * 100)
-      : 0;
+    return e.totalVoters > 0 ? Math.round((e.voted / e.totalVoters) * 100) : 0;
   }
 
   getStatusLabel(status: string): string {
@@ -104,15 +100,11 @@ export class Elections implements OnInit {
     }
 
     if (this.isEditMode && this.currentElection.id) {
-      this.svc
-        .updateElection(this.currentElection as Election)
-        .subscribe(() => {
-          this.loadElections();
-          this.closeModal();
-        });
-
+      this.svc.updateElection(this.currentElection as Election).subscribe(() => {
+        this.loadElections();
+        this.closeModal();
+      });
     } else {
-
       const newElection: Omit<Election, 'id'> = {
         name: this.currentElection.name!,
         description: this.currentElection.description || '',
@@ -122,7 +114,7 @@ export class Elections implements OnInit {
         totalVoters: 0,
         voted: 0,
         status: this.currentElection.status || 'upcoming',
-        title: undefined
+        title: undefined,
       };
 
       this.svc.addElection(newElection).subscribe(() => {
@@ -143,9 +135,7 @@ export class Elections implements OnInit {
       return;
     }
 
-    this.svc
-      .updateElection({ ...e, status: 'active' })
-      .subscribe(() => this.loadElections());
+    this.svc.updateElection({ ...e, status: 'active' }).subscribe(() => this.loadElections());
   }
 
   endElection(e: Election): void {
@@ -175,9 +165,7 @@ export class Elections implements OnInit {
       confirmButtonText: 'Delete',
     }).then((r) => {
       if (r.isConfirmed) {
-        this.svc
-          .deleteElection(e.id)
-          .subscribe(() => this.loadElections());
+        this.svc.deleteElection(e.id).subscribe(() => this.loadElections());
       }
     });
   }

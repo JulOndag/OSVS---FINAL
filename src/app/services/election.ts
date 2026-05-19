@@ -15,7 +15,7 @@ import {
 import { Observable, from, forkJoin, of } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
 
-// ── Interfaces ───────────────────────────────────────────────
+// -- Interfaces -----------------------------------------------
 export interface Candidate {
   electionId?: string;
   id: string;
@@ -28,7 +28,6 @@ export interface Candidate {
   course?: string;
   year?: string;
   status?: 'pending' | 'approved' | 'disqualified';
-  applicationId?: string;
   requirements?: {
     enrollment: boolean;
     goodMoral: boolean;
@@ -51,6 +50,7 @@ export interface Voter {
 }
 
 export interface Election {
+  phase?: string;
   title?: any;
   id: string;
   name: string;
@@ -114,29 +114,26 @@ export interface AuditLog {
   createdAt: string;
 }
 
-// ── Service ──────────────────────────────────────────────────
+// -- Service --------------------------------------------------
 @Injectable({ providedIn: 'root' })
 export class ElectionService {
   private fs = inject(Firestore);
 
-  // ── Helpers ───────────────────────────────────────────────
+  // -- Helpers -------------------------------------------------
   private col(name: string) {
     return collection(this.fs, name);
   }
   private ref(name: string, id: string) {
     return doc(this.fs, name, id);
   }
-
   private list<T>(name: string): Observable<T[]> {
     return collectionData(this.col(name), { idField: 'id' }) as Observable<T[]>;
   }
-
   private listWhere<T>(name: string, field: string, value: string): Observable<T[]> {
     return collectionData(query(this.col(name), where(field, '==', value)), {
       idField: 'id',
     }) as Observable<T[]>;
   }
-
   private findWhere<T>(name: string, field: string, value: string): Observable<T[]> {
     return from(
       getDocs(query(this.col(name), where(field, '==', value))).then((s) =>
@@ -144,30 +141,18 @@ export class ElectionService {
       ),
     );
   }
-
   private add<T>(name: string, data: any): Observable<T> {
     return from(addDoc(this.col(name), data)).pipe(map((r) => ({ id: r.id, ...data }) as T));
   }
-
   private update<T>(name: string, item: any): Observable<T> {
     const { id, ...data } = item;
     return from(updateDoc(this.ref(name, id), data)).pipe(map(() => item));
   }
-
   private remove(name: string, id: string): Observable<any> {
     return from(deleteDoc(this.ref(name, id)));
   }
 
-  computeStatus(startDate: string, endDate: string): 'upcoming' | 'active' | 'completed' {
-    const now = new Date();
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    if (now < start) return 'upcoming';
-    if (now > end) return 'completed';
-    return 'active';
-  }
-
-  // ── Candidates ────────────────────────────────────────────
+  // -- Candidates ----------------------------------------------
   getCandidates() {
     return this.list<Candidate>('candidates');
   }
@@ -180,27 +165,11 @@ export class ElectionService {
   deleteCandidate(id: string) {
     return this.remove('candidates', id);
   }
-
-  getCandidatesByElection(electionId: string): Observable<Candidate[]> {
-    return this.listWhere<Candidate>('candidates', 'electionId', electionId);
-  }
-
-  // ── Duplicate-safe candidate creation from application ────
-  // Checks `applicationId` field before inserting.
-  // Safe to call multiple times — will never create duplicates.
-  addCandidateFromApplication(
-    app: Application,
-    extra?: Record<string, any>,
-  ): Observable<Candidate | null> {
-    // photoUrl first — the student apply form writes the image to photoUrl,
-    // while photo is always '' on application docs.
-    const resolvedPhoto = app.photoUrl || app.photo || '';
-
+  addCandidateFromApplication(app: Application, extra?: Record<string, any>): Observable<any> {
+    const resolvedPhoto = (app as any).photoUrl || app.photo || '';
     return from(getDocs(query(this.col('candidates'), where('applicationId', '==', app.id)))).pipe(
       switchMap((snapshot) => {
         if (!snapshot.empty) {
-          // Candidate already exists — patch photo in case it was missing
-          // (covers candidates approved before this fix was applied)
           const existingDoc = snapshot.docs[0];
           const existingData = existingDoc.data() as Candidate;
           if (resolvedPhoto && !existingData.photo) {
@@ -225,13 +194,16 @@ export class ElectionService {
           requirements: app.requirements ?? null,
           registeredAt: new Date().toISOString(),
           registeredBy: 'admin-from-application',
-          ...extra,
+          ...(extra ?? {}),
         });
       }),
     );
   }
+  getCandidatesByElection(electionId: string) {
+    return this.findWhere<Candidate>('candidates', 'electionId', electionId);
+  }
 
-  // ── Voters ────────────────────────────────────────────────
+  // -- Voters --------------------------------------------------
   getVoters() {
     return this.list<Voter>('voters');
   }
@@ -244,11 +216,11 @@ export class ElectionService {
   deleteVoter(id: string) {
     return this.remove('voters', id);
   }
-  getVoterByStudentId(studentId: string): Observable<Voter[]> {
-    return this.listWhere<Voter>('voters', 'studentId', studentId);
+  getVoterByStudentId(studentId: string) {
+    return this.findWhere<Voter>('voters', 'studentId', studentId);
   }
 
-  // ── Elections ─────────────────────────────────────────────
+  // -- Elections -----------------------------------------------
   getElections() {
     return this.list<Election>('elections');
   }
@@ -261,8 +233,11 @@ export class ElectionService {
   deleteElection(id: string) {
     return this.remove('elections', id);
   }
-  getActiveElection(): Observable<Election[]> {
-    return this.listWhere<Election>('elections', 'status', 'active');
+  archiveElection(id: string): Observable<any> {
+    return from(updateDoc(this.ref('elections', id), { archived: true }));
+  }
+  getActiveElection() {
+    return this.findWhere<Election>('elections', 'status', 'active');
   }
   getElectionById(id: string): Observable<Election | null> {
     return from(
@@ -272,7 +247,7 @@ export class ElectionService {
     );
   }
 
-  // ── Applications ──────────────────────────────────────────
+  // -- Applications --------------------------------------------
   getApplications() {
     return this.list<Application>('applications');
   }
@@ -283,27 +258,47 @@ export class ElectionService {
     return this.update<Application>('applications', a);
   }
 
-  getApplicationByStudentId(id: string): Observable<Application[]> {
-    return this.listWhere<Application>('applications', 'studentId', id);
+  // One-time fetch (used in admin / onElectionChange)
+  getApplicationByStudentId(id: string) {
+    return this.findWhere<Application>('applications', 'studentId', id);
   }
 
-  // ── Vote Records ──────────────────────────────────────────
+  // ── NEW: real-time listener — emits every time Firestore updates ──
+  // Used by student-apply to keep status live without page refresh
+  getApplicationByStudentIdLive(studentId: string): Observable<Application[]> {
+    return this.listWhere<Application>('applications', 'studentId', studentId);
+  }
+
+  // -- Vote Records --------------------------------------------
   getVoteRecords() {
     return this.list<VoteRecord>('voteRecords');
   }
-  getVoteRecordByStudentId(id: string): Observable<VoteRecord[]> {
+  getVoteRecordByStudentId(id: string) {
     return this.findWhere<VoteRecord>('voteRecords', 'studentId', id);
   }
 
-  // ── Notifications ─────────────────────────────────────────
+  // -- Notifications -------------------------------------------
   addNotification(n: any): Observable<any> {
     return this.add('notifications', n);
   }
-  getNotifications(role: string): Observable<any[]> {
-    return this.listWhere<any>('notifications', 'role', role);
+
+  // Existing — filters by role only (used by admin/elecom panels)
+  getNotifications(role: string) {
+    return this.findWhere<any>('notifications', 'role', role);
   }
 
-  // ── Audit Logs ────────────────────────────────────────────
+  // ── NEW: real-time listener filtered by studentId ─────────────
+  // Used by student-apply to instantly show approval / rejection toasts
+  getNotificationsByStudentId(studentId: string): Observable<any[]> {
+    return this.listWhere<any>('notifications', 'studentId', studentId);
+  }
+
+  // ── NEW: mark a notification as seen so toasts don't repeat ───
+  markNotificationSeen(notificationId: string): Observable<any> {
+    return from(updateDoc(this.ref('notifications', notificationId), { seen: true }));
+  }
+
+  // -- Audit Logs ----------------------------------------------
   addAuditLog(log: Omit<AuditLog, 'id'>): Observable<AuditLog> {
     return this.add<AuditLog>('auditLogs', log);
   }
@@ -311,7 +306,7 @@ export class ElectionService {
     return this.list<AuditLog>('auditLogs');
   }
 
-  // ── Cast Vote ─────────────────────────────────────────────
+  // -- Cast Vote -----------------------------------------------
   castVote(
     voter: Voter,
     election: Election,
@@ -338,11 +333,17 @@ export class ElectionService {
 
     return this.add('voteRecords', record).pipe(
       switchMap(() => {
-        const updates = [
+        const updates: Observable<any>[] = [
           ...candidateUpdates,
-          this.updateVoter({ ...voter, hasVoted: true, verifiedAt: new Date().toISOString() }),
           this.updateElection({ ...election, voted: election.voted + 1 }),
         ];
+
+        if (voter.id && voter.id.trim() !== '') {
+          updates.push(
+            this.updateVoter({ ...voter, hasVoted: true, verifiedAt: new Date().toISOString() }),
+          );
+        }
+
         return forkJoin(updates.length > 0 ? updates : [from(Promise.resolve())]);
       }),
     );

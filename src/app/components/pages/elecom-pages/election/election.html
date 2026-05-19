@@ -1,5 +1,4 @@
 <div class="election-container">
-
   <!-- Header -->
   <div class="election-header">
     <div class="header-left">
@@ -7,8 +6,16 @@
       <p class="subtitle">{{ elections.length }} elections total</p>
     </div>
     <button class="btn btn-primary" (click)="openAddModal()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <line x1="12" y1="5" x2="12" y2="19" />
+        <line x1="5" y1="12" x2="19" y2="12" />
       </svg>
       New Election
     </button>
@@ -19,21 +26,39 @@
     <div class="create-card-header">
       <h2>{{ isEditMode ? 'Edit Election' : 'Create an Election' }}</h2>
       <button class="btn-close-inline" (click)="closeModal()">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
       </button>
     </div>
 
     <div class="create-body">
       <div class="create-field-full">
         <label class="create-label">TITLE: <span class="required">*</span></label>
-        <input class="create-input" type="text" [(ngModel)]="currentElection.name"
-               placeholder="e.g. Student Council Election 2027" />
+        <input
+          class="create-input"
+          type="text"
+          [(ngModel)]="currentElection.name"
+          placeholder="e.g. Student Council Election 2027"
+        />
       </div>
 
       <div class="create-field-full">
         <label class="create-label">DESCRIPTION:</label>
-        <input class="create-input" type="text" [(ngModel)]="currentElection.description"
-               placeholder="Short description" />
+        <input
+          class="create-input"
+          type="text"
+          [(ngModel)]="currentElection.description"
+          placeholder="Short description"
+        />
       </div>
 
       <div class="create-row">
@@ -50,7 +75,12 @@
       <div class="create-row">
         <div class="create-field">
           <label class="create-label">TOTAL POSITIONS:</label>
-          <input class="create-input" type="number" [(ngModel)]="currentElection.totalPositions" min="1" />
+          <input
+            class="create-input"
+            type="number"
+            [(ngModel)]="currentElection.totalPositions"
+            min="1"
+          />
         </div>
         <div class="create-field">
           <label class="create-label">STATUS:</label>
@@ -65,7 +95,16 @@
       <div class="create-actions">
         <button class="btn-cancel" (click)="closeModal()">Cancel</button>
         <button class="btn-start" (click)="saveElection()">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <polygon points="5 3 19 12 5 21 5 3" />
+          </svg>
           {{ isEditMode ? 'UPDATE ELECTION' : 'START ELECTION' }}
         </button>
       </div>
@@ -77,8 +116,13 @@
     <div class="banner-left">
       <div class="active-dot"></div>
       <div>
-        <div class="banner-title">{{ activeElection.name }} <span class="badge badge-active">Active</span></div>
-        <div class="banner-sub">{{ activeElection.startDate }} — {{ activeElection.endDate }} &nbsp;·&nbsp; {{ activeElection.totalPositions }} positions</div>
+        <div class="banner-title">
+          {{ activeElection.name }} <span class="badge badge-active">Active</span>
+        </div>
+        <div class="banner-sub">
+          {{ activeElection.startDate }} — {{ activeElection.endDate }} &nbsp;·&nbsp;
+          {{ activeElection.totalPositions }} positions
+        </div>
       </div>
     </div>
     <button class="btn btn-danger" (click)="endElection(activeElection)">End Election</button>
@@ -138,33 +182,101 @@
               </div>
             </td>
             <td>
-              <span class="status-badge"
-                    [class.badge-active]="election.status === 'active'"
-                    [class.badge-upcoming]="election.status === 'upcoming'"
-                    [class.badge-completed]="election.status === 'completed'">
+              <span
+                class="status-badge"
+                [class.badge-active]="election.status === 'active'"
+                [class.badge-upcoming]="election.status === 'upcoming'"
+                [class.badge-completed]="election.status === 'completed'"
+              >
                 {{ getStatusLabel(election.status) }}
               </span>
             </td>
             <td>
               <div class="action-buttons">
                 <button class="btn-icon btn-view" (click)="viewElection(election)" title="View">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
                 </button>
-                <button class="btn-icon btn-edit" (click)="editElection(election)" title="Edit"
-                        [disabled]="election.status === 'active'">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                <button
+                  class="btn-icon btn-edit"
+                  (click)="editElection(election)"
+                  title="Edit"
+                  [disabled]="election.status === 'active'"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                  </svg>
                 </button>
-                <button class="btn-icon btn-start" (click)="startElection(election)" title="Start"
-                        *ngIf="election.status === 'upcoming'">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <button
+                  class="btn-icon btn-start"
+                  (click)="startElection(election)"
+                  title="Start"
+                  *ngIf="election.status === 'upcoming'"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <polygon points="5 3 19 12 5 21 5 3" />
+                  </svg>
                 </button>
-                <button class="btn-icon btn-stop" (click)="endElection(election)" title="End"
-                        *ngIf="election.status === 'active'">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+                <button
+                  class="btn-icon btn-stop"
+                  (click)="endElection(election)"
+                  title="End"
+                  *ngIf="election.status === 'active'"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                  </svg>
                 </button>
-                <button class="btn-icon btn-delete" (click)="deleteElection(election)" title="Delete"
-                        [disabled]="election.status === 'active'">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                <button
+                  class="btn-icon btn-delete"
+                  (click)="deleteElection(election)"
+                  title="Delete"
+                  [disabled]="election.status === 'active'"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <polyline points="3 6 5 6 21 6" />
+                    <path
+                      d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+                    />
+                  </svg>
                 </button>
               </div>
             </td>
@@ -173,7 +285,19 @@
       </table>
 
       <div class="empty-state" *ngIf="elections.length === 0">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <svg
+          width="48"
+          height="48"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        >
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <line x1="16" y1="2" x2="16" y2="6" />
+          <line x1="8" y1="2" x2="8" y2="6" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+        </svg>
         <h3>No elections yet</h3>
         <p>Create your first election to get started</p>
       </div>
@@ -186,35 +310,67 @@
       <div class="modal-header">
         <h2>Election Details</h2>
         <button class="btn-close" (click)="closeViewModal()">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
         </button>
       </div>
       <div class="modal-body view-body" *ngIf="viewingElection">
         <div class="view-title">{{ viewingElection.name }}</div>
         <div class="view-desc">{{ viewingElection.description }}</div>
-        <span class="status-badge"
-              [class.badge-active]="viewingElection.status === 'active'"
-              [class.badge-upcoming]="viewingElection.status === 'upcoming'"
-              [class.badge-completed]="viewingElection.status === 'completed'">
+        <span
+          class="status-badge"
+          [class.badge-active]="viewingElection.status === 'active'"
+          [class.badge-upcoming]="viewingElection.status === 'upcoming'"
+          [class.badge-completed]="viewingElection.status === 'completed'"
+        >
           {{ getStatusLabel(viewingElection.status) }}
         </span>
-        <div class="view-details" style="margin-top:16px">
-          <div class="detail-row"><span class="detail-label">Start Date</span><span class="detail-value">{{ viewingElection.startDate }}</span></div>
-          <div class="detail-row"><span class="detail-label">End Date</span><span class="detail-value">{{ viewingElection.endDate }}</span></div>
-          <div class="detail-row"><span class="detail-label">Positions</span><span class="detail-value">{{ viewingElection.totalPositions }}</span></div>
-          <div class="detail-row"><span class="detail-label">Total Voters</span><span class="detail-value">{{ viewingElection.totalVoters }}</span></div>
-          <div class="detail-row"><span class="detail-label">Voted</span><span class="detail-value">{{ viewingElection.voted }}</span></div>
-          <div class="detail-row"><span class="detail-label">Turnout</span><span class="detail-value">{{ getTurnout(viewingElection) }}%</span></div>
+        <div class="view-details" style="margin-top: 16px">
+          <div class="detail-row">
+            <span class="detail-label">Start Date</span
+            ><span class="detail-value">{{ viewingElection.startDate }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">End Date</span
+            ><span class="detail-value">{{ viewingElection.endDate }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Positions</span
+            ><span class="detail-value">{{ viewingElection.totalPositions }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Total Voters</span
+            ><span class="detail-value">{{ viewingElection.totalVoters }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Voted</span
+            ><span class="detail-value">{{ viewingElection.voted }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Turnout</span
+            ><span class="detail-value">{{ getTurnout(viewingElection) }}%</span>
+          </div>
         </div>
       </div>
       <div class="modal-footer">
         <button class="btn-cancel" (click)="closeViewModal()">Close</button>
-        <button class="btn-save" (click)="closeViewModal(); editElection(viewingElection!)"
-                [disabled]="viewingElection?.status === 'active'">
+        <button
+          class="btn-save"
+          (click)="closeViewModal(); editElection(viewingElection!)"
+          [disabled]="viewingElection?.status === 'active'"
+        >
           Edit Election
         </button>
       </div>
     </div>
   </div>
-
 </div>

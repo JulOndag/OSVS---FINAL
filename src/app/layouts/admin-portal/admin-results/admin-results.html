@@ -5,7 +5,9 @@
       <h1>📊 Election Results</h1>
       <p class="page-sub">View and certify completed election results</p>
     </div>
-    <button class="btn-secondary" *ngIf="selectedResultElection" (click)="back()">← Back</button>
+    <button class="btn-secondary" *ngIf="selectedResultElection" (click)="back()">
+      ← Back to Elections
+    </button>
   </div>
 
   <!-- ── No completed elections ─────────────────────────────── -->
@@ -74,11 +76,10 @@
         </div>
 
         <div class="position-content">
-          <!-- ── Pie Chart (Chart.js doughnut) ── -->
+          <!-- ── Pie Chart ── -->
           <div class="pie-section">
             <div class="pie-chart-wrap">
               <canvas [id]="'pie-result-' + i" width="180" height="180"></canvas>
-              <!-- Center label -->
               <div class="pie-center">
                 <span class="pie-center-pct">
                   {{ getPercent(getWinner(group).votes, group.total) }}%
@@ -116,7 +117,7 @@
                 <div
                   *ngIf="!c.photo"
                   class="candidate-avatar-init"
-                  [style.background]="getColor(j) + '33'"
+                  [style.background]="getColor(j) + '22'"
                   [style.color]="getColor(j)"
                 >
                   {{ c.name.charAt(0).toUpperCase() }}
@@ -137,7 +138,7 @@
                   ></div>
                 </div>
                 <span class="vote-count">
-                  {{ c.votes }} votes · {{ getPercent(c.votes, group.total) }}%
+                  {{ c.votes }} votes &middot; {{ getPercent(c.votes, group.total) }}%
                 </span>
               </div>
             </div>
@@ -149,7 +150,7 @@
     <!-- No results yet -->
     <div class="empty-state" *ngIf="!loadingResults && resultsByPosition.length === 0">
       <div class="empty-icon">📭</div>
-      <p>No results yet for this elec</p>
+      <p>No results yet for this election</p>
     </div>
   </div>
 </div>

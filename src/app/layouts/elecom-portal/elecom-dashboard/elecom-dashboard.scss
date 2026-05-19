@@ -605,3 +605,292 @@ $border: #e2e8f0;
     grid-template-columns: 1fr;
   }
 }
+
+// ── Live Section ──────────────────────────────────────────────────
+.live-section {
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: 14px;
+  padding: 22px 24px;
+  margin-bottom: 20px;
+}
+
+.live-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.live-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fef2f2;
+  color: #ef4444;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid #fecaca;
+}
+
+.live-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  animation: livePulse 1.4s ease-in-out infinite;
+}
+
+@keyframes livePulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(1.4);
+  }
+}
+
+.live-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: $text;
+  margin: 0;
+}
+
+.live-updated {
+  font-size: 11px;
+  color: $muted;
+}
+
+.live-loading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 32px;
+  justify-content: center;
+  color: $muted;
+  font-size: 13px;
+}
+
+.live-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid $border;
+  border-top-color: $teal;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.live-empty {
+  text-align: center;
+  padding: 40px 24px;
+  color: $muted;
+
+  .live-empty-icon {
+    font-size: 36px;
+    margin-bottom: 10px;
+  }
+  p {
+    font-size: 15px;
+    font-weight: 600;
+    color: $text;
+    margin: 0 0 4px;
+  }
+  span {
+    font-size: 13px;
+  }
+}
+
+.live-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.live-chart-card {
+  background: #f8fafc;
+  border: 1px solid $border;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: box-shadow 0.2s;
+
+  &:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  }
+}
+
+.live-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, $navy 0%, #2d5a8f 100%);
+  color: #fff;
+}
+
+.live-position-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.live-vote-count {
+  font-size: 11px;
+  opacity: 0.8;
+  background: rgba(255, 255, 255, 0.15);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.live-card-body {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  align-items: flex-start;
+}
+
+.live-pie-wrap {
+  flex-shrink: 0;
+}
+
+.live-pie-container {
+  position: relative;
+  width: 160px;
+  height: 160px;
+}
+
+.live-pie-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.live-pie-pct {
+  font-size: 20px;
+  font-weight: 800;
+  color: $navy;
+  line-height: 1;
+}
+
+.live-pie-label {
+  font-size: 10px;
+  color: $muted;
+  margin-top: 2px;
+}
+
+.live-legend {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+}
+
+.live-legend-row {
+  padding: 6px 8px;
+  border-radius: 8px;
+  transition: background 0.15s;
+
+  &.live-leader {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+  }
+}
+
+.live-legend-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.live-legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.live-legend-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: $text;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.live-leader-crown {
+  font-size: 12px;
+}
+
+.live-legend-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 15px;
+}
+
+.live-mini-bar-track {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: $border;
+  overflow: hidden;
+}
+
+.live-mini-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+.live-legend-votes {
+  font-size: 11px;
+  font-weight: 700;
+  color: $text;
+  min-width: 20px;
+  text-align: right;
+}
+
+.live-legend-pct {
+  font-size: 11px;
+  color: $muted;
+  min-width: 30px;
+  text-align: right;
+}
+
+@media (max-width: 768px) {
+  .live-charts-grid {
+    grid-template-columns: 1fr;
+  }
+  .live-card-body {
+    flex-direction: column;
+    align-items: center;
+  }
+  .live-legend {
+    width: 100%;
+  }
+}
