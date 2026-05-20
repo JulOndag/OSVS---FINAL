@@ -10,7 +10,11 @@ $text-light: #718096;
 $bg-light: #f7fafc;
 $border-color: #e2e8f0;
 $navy: #1e3a5f;
+$navy-dk: #1a2744;
 
+// ─────────────────────────────────────────────────────────────
+// BASE CONTAINER
+// ─────────────────────────────────────────────────────────────
 .election-container {
   padding: 30px 40px;
   background: $bg-light;
@@ -18,12 +22,34 @@ $navy: #1e3a5f;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-// ── Header ────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// HEADER
+// ─────────────────────────────────────────────────────────────
 .election-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 24px;
+
+  .header-left {
+    .header-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: $text-light;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+    .eyebrow-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: $primary;
+    }
+  }
 
   h1 {
     font-size: 24px;
@@ -38,6 +64,9 @@ $navy: #1e3a5f;
   }
 }
 
+// ─────────────────────────────────────────────────────────────
+// SHARED BUTTONS
+// ─────────────────────────────────────────────────────────────
 .btn {
   display: flex;
   align-items: center;
@@ -66,7 +95,142 @@ $navy: #1e3a5f;
   }
 }
 
-// ── Create Election Card ──────────────────────────────────
+.btn-primary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  background: $primary;
+  color: $white;
+  transition: background 0.2s;
+  &:hover {
+    background: color.adjust($primary, $lightness: -8%);
+  }
+}
+
+.btn-danger {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  background: $danger;
+  color: $white;
+  transition: background 0.2s;
+  &:hover {
+    background: color.adjust($danger, $lightness: -8%);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// ACTIVE ELECTION BANNER
+// ─────────────────────────────────────────────────────────────
+.active-banner {
+  background: $white;
+  border: 1px solid $border-color;
+  border-left: 3px solid $success;
+  border-radius: 12px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+
+  .banner-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .active-pulse {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: $success;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 3px rgba(72, 168, 104, 0.2);
+    animation: pulse 1.4s infinite;
+  }
+  .banner-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: $text-dark;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .banner-sub {
+    font-size: 12px;
+    color: $text-light;
+    margin-top: 2px;
+  }
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(72, 168, 104, 0.4);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(72, 168, 104, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(72, 168, 104, 0);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// TURNOUT PROGRESS BAR
+// ─────────────────────────────────────────────────────────────
+.progress-section {
+  background: $white;
+  border: 1px solid $border-color;
+  border-radius: 10px;
+  padding: 14px 20px;
+  margin-bottom: 24px;
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: $text-light;
+    margin-bottom: 8px;
+    .pct-label {
+      font-weight: 700;
+      color: $primary;
+    }
+  }
+  .progress-track {
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: $primary;
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: $text-light;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// CREATE / EDIT INLINE CARD
+// ─────────────────────────────────────────────────────────────
 .create-card {
   background: $white;
   border: 1px solid $border-color;
@@ -83,21 +247,33 @@ $navy: #1e3a5f;
   padding: 20px 28px;
   background: linear-gradient(135deg, #1e3a5f 0%, #2c5282 60%, #3b6cb7 100%);
 
+  .create-card-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    svg {
+      opacity: 0.85;
+    }
+  }
+
+  // legacy h2 inside header (keep for backward compat)
   h2 {
     font-size: 18px;
     font-weight: 700;
-    color: #ffffff;
+    color: #fff;
     margin: 0;
     display: flex;
     align-items: center;
     gap: 10px;
-
     &::before {
       content: '';
       display: inline-block;
       width: 8px;
       height: 8px;
-      background: #48a868;
+      background: $success;
       border-radius: 50%;
       box-shadow: 0 0 0 3px rgba(72, 168, 104, 0.3);
     }
@@ -107,7 +283,7 @@ $navy: #1e3a5f;
     background: rgba(255, 255, 255, 0.15);
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 8px;
-    color: #ffffff;
+    color: #fff;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -115,7 +291,6 @@ $navy: #1e3a5f;
     width: 32px;
     height: 32px;
     transition: background 0.2s;
-
     &:hover {
       background: rgba(255, 255, 255, 0.25);
     }
@@ -136,11 +311,14 @@ $navy: #1e3a5f;
   text-transform: uppercase;
   letter-spacing: 0.8px;
   margin-bottom: 8px;
-
   .required {
     color: $danger;
     margin-left: 2px;
   }
+}
+
+.required {
+  color: $danger;
 }
 
 .create-input {
@@ -163,10 +341,15 @@ $navy: #1e3a5f;
     background: $white;
     box-shadow: 0 0 0 3px rgba(44, 82, 130, 0.1);
   }
-
   &::placeholder {
     color: #b0bec5;
   }
+}
+
+.create-textarea {
+  resize: vertical;
+  min-height: 64px;
+  font-family: inherit;
 }
 
 .create-field-full {
@@ -204,140 +387,690 @@ $navy: #1e3a5f;
     color: $text-light;
     cursor: pointer;
     transition: all 0.2s;
-
     &:hover {
       background: #f1f5f9;
       color: $text-dark;
     }
   }
+}
 
-  .btn-start {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 10px 22px;
-    background: linear-gradient(135deg, #1e3a5f, #2c5282);
-    color: #ffffff;
-    border: none;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    box-shadow: 0 2px 8px rgba(44, 82, 130, 0.3);
-
-    &:hover {
-      background: linear-gradient(135deg, #163059, #245075);
-      box-shadow: 0 4px 12px rgba(44, 82, 130, 0.4);
-      transform: translateY(-1px);
-    }
+.btn-cancel {
+  padding: 10px 22px;
+  border: 1.5px solid $border-color;
+  border-radius: 8px;
+  background: $white;
+  font-size: 13px;
+  font-weight: 500;
+  color: $text-light;
+  cursor: pointer;
+  transition: all 0.2s;
+  &:hover {
+    background: #f1f5f9;
+    color: $text-dark;
   }
 }
 
-// ── Active Banner ─────────────────────────────────────────
-.active-banner {
-  background: $white;
-  border: 1px solid $border-color;
-  border-left: 3px solid $success;
-  border-radius: 12px;
-  padding: 16px 20px;
+.btn-save-election {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-
-  .banner-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+  gap: 7px;
+  padding: 10px 22px;
+  background: linear-gradient(135deg, #1e3a5f, #2c5282);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(44, 82, 130, 0.3);
+  transition: all 0.2s;
+  &:hover {
+    background: linear-gradient(135deg, #163059, #245075);
+    box-shadow: 0 4px 12px rgba(44, 82, 130, 0.4);
+    transform: translateY(-1px);
   }
+}
 
-  .active-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: $success;
-    flex-shrink: 0;
-    box-shadow: 0 0 0 3px rgba(72, 168, 104, 0.2);
-  }
+// ─────────────────────────────────────────────────────────────
+// SECTION HEADER
+// ─────────────────────────────────────────────────────────────
+.section-header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
 
-  .banner-title {
-    font-size: 14px;
-    font-weight: 600;
+  .section-label {
+    font-size: 15px;
+    font-weight: 700;
     color: $text-dark;
     display: flex;
     align-items: center;
     gap: 8px;
   }
-
-  .banner-sub {
+  .section-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    background: #e2e8f0;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    color: $text-light;
+  }
+  .section-sub {
     font-size: 12px;
     color: $text-light;
-    margin-top: 2px;
+    margin-left: auto;
   }
 }
 
-// ── Progress ──────────────────────────────────────────────
-.progress-section {
+// ─────────────────────────────────────────────────────────────
+// ELECTION CARDS LIST
+// ─────────────────────────────────────────────────────────────
+.elections-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.election-card {
+  background: $white;
+  border: 1px solid $border-color;
+  border-radius: 12px;
+  overflow: hidden;
+  transition:
+    box-shadow 0.15s,
+    border-color 0.15s;
+
+  &:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  }
+  &.card-active {
+    border-color: rgba(72, 168, 104, 0.4);
+  }
+}
+
+// ── Card inner layout ──────────────────────────────────────
+.card-main {
+  display: flex;
+}
+
+.card-left-bar {
+  width: 4px;
+  flex-shrink: 0;
+  &.bar-active {
+    background: $success;
+  }
+  &.bar-upcoming {
+    background: $primary;
+  }
+  &.bar-completed {
+    background: #94a3b8;
+  }
+}
+
+.card-body {
+  flex: 1;
+  padding: 0.875rem 1.125rem;
+}
+
+.card-top-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.card-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: $text-dark;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: $text-light;
+  margin-top: 3px;
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.card-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+// ── Turnout bar inside active card ────────────────────────
+.card-turnout {
+  margin-top: 0.625rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.turnout-track {
+  flex: 1;
+  height: 5px;
+  background: $border-color;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.turnout-fill {
+  height: 100%;
+  background: $success;
+  border-radius: 10px;
+  transition: width 0.3s;
+}
+.turnout-label {
+  font-size: 11px;
+  color: $text-light;
+  white-space: nowrap;
+}
+
+// ─────────────────────────────────────────────────────────────
+// STATUS & AUDIT BADGES
+// ─────────────────────────────────────────────────────────────
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+
+  &.badge-active {
+    background: #d4f4dd;
+    color: $success;
+  }
+  &.badge-upcoming {
+    background: #fef3c7;
+    color: #92400e;
+  }
+  &.badge-completed {
+    background: #e0e7ff;
+    color: #3730a3;
+  }
+}
+
+.audit-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+
+  &.audit-clean {
+    background: #d4f4dd;
+    color: $success;
+  }
+  &.audit-flagged {
+    background: #fee2e2;
+    color: $danger;
+  }
+  &.audit-pending {
+    background: #fef9c3;
+    color: #a16207;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// CARD ACTION BUTTONS (labeled)
+// ─────────────────────────────────────────────────────────────
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn-card-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.13s,
+    border-color 0.13s,
+    opacity 0.13s;
+  white-space: nowrap;
+  background: none;
+  font-family: inherit;
+
+  span {
+    line-height: 1;
+  }
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &.btn-audit {
+    background: #f0f4ff;
+    border-color: #c7d2fe;
+    color: #4338ca;
+    &:hover:not(:disabled) {
+      background: #e0e7ff;
+    }
+  }
+  &.btn-edit {
+    background: #f8fafc;
+    border-color: $border-color;
+    color: $primary;
+    &:hover:not(:disabled) {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+    }
+  }
+  &.btn-start {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #15803d;
+    &:hover:not(:disabled) {
+      background: #dcfce7;
+    }
+  }
+  &.btn-end {
+    background: #fff7ed;
+    border-color: #fed7aa;
+    color: #c2410c;
+    &:hover:not(:disabled) {
+      background: #ffedd5;
+    }
+  }
+  &.btn-results {
+    background: #f8fafc;
+    border-color: $border-color;
+    color: $text-dark;
+    &:hover:not(:disabled) {
+      background: #f1f5f9;
+    }
+    &.btn-results-active {
+      background: #ede9fe;
+      border-color: #c4b5fd;
+      color: #7c3aed;
+    }
+  }
+  &.btn-archive {
+    background: #fffbeb;
+    border-color: #fde68a;
+    color: #b45309;
+    &:hover:not(:disabled) {
+      background: #fef3c7;
+    }
+  }
+  &.btn-delete {
+    background: #fff1f2;
+    border-color: #fecdd3;
+    color: $danger;
+    &:hover:not(:disabled) {
+      background: #ffe4e6;
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// INLINE RESULTS PANEL
+// ─────────────────────────────────────────────────────────────
+.results-panel {
+  border-top: 1px solid $border-color;
+  background: #f8fafc;
+  padding: 1.125rem 1.25rem;
+  animation: slideDown 0.2s ease;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.results-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.rp-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: $text-dark;
+}
+
+.rp-votes-pill {
+  background: #ede9fe;
+  color: #7c3aed;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 20px;
+}
+
+.rp-close {
+  width: 26px;
+  height: 26px;
+  border: 1px solid $border-color;
+  background: $white;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: $text-light;
+  &:hover {
+    background: #f1f5f9;
+  }
+}
+
+.rp-loading,
+.rp-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: $text-light;
+  padding: 0.75rem 0;
+
+  svg {
+    opacity: 0.4;
+  }
+  p {
+    margin: 0;
+    font-size: 13px;
+    color: $text-light;
+  }
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid $border-color;
+  border-top-color: $primary;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// Per-position cards inside the results panel
+.rp-positions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.rp-position-card {
   background: $white;
   border: 1px solid $border-color;
   border-radius: 10px;
-  padding: 14px 20px;
-  margin-bottom: 24px;
-
-  .progress-header {
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-    color: $text-light;
-    margin-bottom: 8px;
-    .pct {
-      font-weight: 700;
-      color: $primary;
-    }
-  }
-
-  .progress-track {
-    height: 8px;
-    background: #e2e8f0;
-    border-radius: 4px;
-    overflow: hidden;
-    margin-bottom: 8px;
-  }
-
-  .progress-fill {
-    height: 100%;
-    background: $primary;
-    border-radius: 4px;
-    transition: width 0.4s ease;
-  }
-
-  .progress-meta {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    color: $text-light;
-  }
+  overflow: hidden;
 }
 
-// ── Section header ────────────────────────────────────────
-.section-header {
+.rp-position-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
-  .section-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: $text-dark;
-  }
-  .section-count {
-    font-size: 12px;
-    color: $text-light;
+  justify-content: space-between;
+  padding: 0.625rem 1rem;
+  background: linear-gradient(135deg, $navy-dk 0%, #2d5a8f 100%);
+}
+.rp-position-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+}
+.rp-position-votes {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.12);
+  padding: 2px 9px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.rp-position-body {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 1.25rem;
+  padding: 1rem;
+  align-items: start;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
   }
 }
 
-// ── Table ─────────────────────────────────────────────────
+// Donut chart container
+.rp-chart-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.rp-canvas-container {
+  position: relative;
+  width: 160px;
+  height: 160px;
+  flex-shrink: 0;
+  canvas {
+    display: block;
+  }
+}
+
+.rp-pie-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+}
+.rp-pie-pct {
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+  color: $navy;
+  line-height: 1.1;
+}
+.rp-pie-name {
+  display: block;
+  font-size: 10px;
+  color: $text-light;
+  margin-top: 2px;
+  font-weight: 600;
+}
+.rp-pie-no-votes {
+  display: block;
+  font-size: 11px;
+  color: $text-light;
+}
+
+// Legend
+.rp-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+}
+
+.rp-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: $text-light;
+  padding: 4px 6px;
+  border-radius: 6px;
+  transition: background 0.12s;
+  &:hover {
+    background: #f1f5f9;
+  }
+}
+.rp-legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.rp-legend-name {
+  flex: 1;
+  font-size: 11px;
+  color: $text-dark;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rp-legend-pct {
+  font-weight: 700;
+  color: $navy;
+  font-size: 11px;
+}
+
+// Candidate rows
+.rp-candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.rp-candidate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0.625rem 0.875rem;
+  border-radius: 8px;
+  border: 1.5px solid transparent;
+  background: #f8fafc;
+  transition: all 0.15s;
+
+  &.rp-winner {
+    background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
+    border-color: #86efac;
+    box-shadow: 0 2px 8px rgba(34, 197, 94, 0.08);
+  }
+  &:not(.rp-winner):hover {
+    background: #f1f5f9;
+  }
+}
+
+.rp-rank {
+  font-size: 14px;
+  width: 26px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.rp-rank-num {
+  font-size: 11px;
+  color: $text-light;
+  font-weight: 700;
+}
+
+.rp-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+  overflow: hidden;
+  border: 2px solid $border-color;
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+  }
+}
+
+.rp-info {
+  flex: 1;
+  min-width: 0;
+}
+.rp-cname {
+  font-size: 13px;
+  font-weight: 700;
+  color: $text-dark;
+}
+.rp-party {
+  font-size: 11px;
+  color: $text-light;
+  margin-bottom: 5px;
+}
+
+.rp-bar-track {
+  height: 6px;
+  background: $border-color;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.rp-bar-fill {
+  height: 100%;
+  border-radius: 10px;
+  transition: width 0.4s ease;
+}
+
+.rp-vote-count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  gap: 1px;
+}
+.rp-votes {
+  font-size: 15px;
+  font-weight: 800;
+  color: $text-dark;
+}
+.rp-pct {
+  font-size: 11px;
+  color: $text-light;
+}
+
+// ─────────────────────────────────────────────────────────────
+// TABLE (legacy — kept for backward compat)
+// ─────────────────────────────────────────────────────────────
 .table-container {
   background: $white;
   border: 1px solid $border-color;
@@ -362,7 +1095,6 @@ $navy: #1e3a5f;
       border-bottom: 1px solid $border-color;
     }
   }
-
   tbody {
     tr {
       border-bottom: 1px solid $border-color;
@@ -425,7 +1157,9 @@ $navy: #1e3a5f;
   }
 }
 
-// ── Badges ────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// BADGE HELPERS (legacy)
+// ─────────────────────────────────────────────────────────────
 .badge {
   display: inline-block;
   padding: 3px 10px;
@@ -446,27 +1180,9 @@ $navy: #1e3a5f;
   color: #3730a3;
 }
 
-.status-badge {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 600;
-  &.badge-active {
-    background: #d4f4dd;
-    color: $success;
-  }
-  &.badge-upcoming {
-    background: #fef3c7;
-    color: #92400e;
-  }
-  &.badge-completed {
-    background: #e0e7ff;
-    color: #3730a3;
-  }
-}
-
-// ── Action buttons ────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// ICON-ONLY BUTTONS (legacy table actions)
+// ─────────────────────────────────────────────────────────────
 .action-buttons {
   display: flex;
   gap: 5px;
@@ -524,7 +1240,9 @@ $navy: #1e3a5f;
   }
 }
 
-// ── Empty State ───────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// EMPTY & LOADING STATES
+// ─────────────────────────────────────────────────────────────
 .empty-state {
   padding: 60px 20px;
   text-align: center;
@@ -543,9 +1261,25 @@ $navy: #1e3a5f;
     font-size: 13px;
     margin: 0;
   }
+  span {
+    font-size: 12px;
+  }
 }
 
-// ── Modal ─────────────────────────────────────────────────
+.loading-state {
+  padding: 36px;
+  text-align: center;
+  color: $text-light;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+// ─────────────────────────────────────────────────────────────
+// MODAL
+// ─────────────────────────────────────────────────────────────
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -602,7 +1336,6 @@ $navy: #1e3a5f;
     gap: 14px;
     margin-bottom: 14px;
   }
-
   .form-group {
     margin-bottom: 14px;
     label {
@@ -702,6 +1435,9 @@ $navy: #1e3a5f;
   }
 }
 
+// ─────────────────────────────────────────────────────────────
+// RESPONSIVE
+// ─────────────────────────────────────────────────────────────
 @media (max-width: 768px) {
   .election-container {
     padding: 16px;
@@ -716,10 +1452,20 @@ $navy: #1e3a5f;
     align-items: flex-start;
     gap: 12px;
   }
+  .create-row {
+    grid-template-columns: 1fr;
+  }
   .modal-body .form-row {
     grid-template-columns: 1fr;
   }
-  .create-row {
+  .card-top-row {
+    flex-wrap: wrap;
+  }
+  .card-actions {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .rp-position-body {
     grid-template-columns: 1fr;
   }
 }
