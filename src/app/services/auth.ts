@@ -5,15 +5,11 @@ import {
   signInWithEmailAndPassword,
   signOut,
   createUserWithEmailAndPassword,
+  authState,
 } from '@angular/fire/auth';
-import {
-  Firestore,
-  doc,
-  getDoc,
-  setDoc,
-  collection,
-  addDoc,
-} from '@angular/fire/firestore';
+import { Firestore, doc, getDoc, setDoc, collection, addDoc } from '@angular/fire/firestore';
+import { Observable, from } from 'rxjs';
+import { switchMap, filter, take } from 'rxjs/operators';
 
 export type UserRole = 'admin' | 'elecom' | 'student';
 
@@ -22,11 +18,10 @@ export interface User {
   email: string;
   role: UserRole;
   name: string;
-  studentId?: string;   // only populated for student accounts
+  studentId?: string;
   createdAt?: string;
 }
 
-// The fake-email domain used for voter Firebase Auth accounts
 const VOTER_EMAIL_DOMAIN = 'evoting.voter.com';
 
 @Injectable({ providedIn: 'root' })
@@ -34,6 +29,11 @@ export class AuthService {
   private auth = inject(Auth);
   private firestore = inject(Firestore);
   private router = inject(Router);
+
+  // ── Auth ready stream ─────────────────────────────────────────
+  // Emits once Firebase Auth has initialized (user or null).
+  // Use this in dashboards: authReady$.pipe(take(1)).subscribe(() => loadData())
+  readonly authReady$: Observable<any> = authState(this.auth);
 
   // ── Login ─────────────────────────────────────────────────────
   async login(email: string, password: string): Promise<User> {
@@ -58,15 +58,6 @@ export class AuthService {
   }
 
   // ── Register Voter ────────────────────────────────────────────
-  //
-  // Called from the Elecom Voters page when adding a new voter.
-  //
-  // What it does:
-  //   1. Converts studentId to a fake email: 2024-0001 -> 2024-0001@evoting.voter.com
-  //   2. Creates a Firebase Auth account with that email + the provided password
-  //   3. Writes the user record to Firestore users/{uid} with role: 'student'
-  //   4. Writes the voter record to Firestore voters/ collection
-  //
   async registerVoter(data: {
     photo?: string;
     studentId: string;
@@ -77,18 +68,11 @@ export class AuthService {
   }): Promise<void> {
     const { studentId, name, course, year, password, photo = '' } = data;
 
-    // 1. Build fake email from student ID
     const fakeEmail = `${studentId.trim()}@${VOTER_EMAIL_DOMAIN}`;
 
-    // 2. Create Firebase Auth account
-    const credential = await createUserWithEmailAndPassword(
-      this.auth,
-      fakeEmail,
-      password,
-    );
+    const credential = await createUserWithEmailAndPassword(this.auth, fakeEmail, password);
     const uid = credential.user.uid;
 
-    // 3. Write to users/{uid} so the shared login flow can look them up
     await setDoc(doc(this.firestore, 'users', uid), {
       email: fakeEmail,
       role: 'student' as UserRole,
@@ -97,7 +81,6 @@ export class AuthService {
       createdAt: new Date().toISOString(),
     });
 
-    // 4. Write to voters/ collection (used by the Voters page listing)
     await addDoc(collection(this.firestore, 'voters'), {
       studentId,
       name,
@@ -111,9 +94,7 @@ export class AuthService {
     });
   }
 
-  // ── Helper: build fake email from student ID ──────────────────
-  // Used by the login component so students can log in with just
-  // their Student ID — the component converts it before calling login().
+  // ── Helper ────────────────────────────────────────────────────
   static buildVoterEmail(studentId: string): string {
     return `${studentId.trim()}@${VOTER_EMAIL_DOMAIN}`;
   }

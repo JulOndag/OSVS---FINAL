@@ -7,6 +7,7 @@ import { AuthService } from '../../../services/auth';
 import { Auth, createUserWithEmailAndPassword } from '@angular/fire/auth';
 import { Firestore, doc, setDoc } from '@angular/fire/firestore';
 import { Subscription } from 'rxjs';
+import { take } from 'rxjs/operators';
 import { Chart, ArcElement, DoughnutController, Tooltip, Legend } from 'chart.js';
 import Swal from 'sweetalert2';
 
@@ -45,7 +46,6 @@ export class ElecomDashboard implements OnInit, OnDestroy, AfterViewInit {
 
   recentActivities: Activity[] = [];
 
-  // Live pie chart state
   livePositionGroups: PositionGroup[] = [];
   activeElectionId: string | null = null;
   activeElectionName: string = '';
@@ -76,8 +76,11 @@ export class ElecomDashboard implements OnInit, OnDestroy, AfterViewInit {
   ) {}
 
   ngOnInit(): void {
-    this.loadStats();
-    this.loadLiveElection();
+    // ── FIX: wait for Firebase Auth before loading data ──
+    this.authSvc.authReady$.pipe(take(1)).subscribe(() => {
+      this.loadStats();
+      this.loadLiveElection();
+    });
   }
 
   ngAfterViewInit(): void {
@@ -146,22 +149,18 @@ export class ElecomDashboard implements OnInit, OnDestroy, AfterViewInit {
       const canvasId = `live-pie-${i}`;
       const canvas = document.getElementById(canvasId) as HTMLCanvasElement;
       if (!canvas) return;
-
       const existing = this.charts.get(canvasId);
       const labels = group.candidates.map((c) => c.name);
       const data = group.candidates.map((c) => c.votes || 0);
       const colors = group.candidates.map((_, j) => this.COLORS[j % this.COLORS.length]);
       const hasVotes = data.some((v) => v > 0);
-
       if (existing) {
-        // Live update without destroying
         existing.data.labels = labels;
         existing.data.datasets[0].data = hasVotes ? data : group.candidates.map(() => 1);
         existing.data.datasets[0].backgroundColor = hasVotes ? colors : colors.map((c) => c + '55');
         existing.update('active');
         return;
       }
-
       const chart = new Chart(canvas, {
         type: 'doughnut',
         data: {
@@ -207,11 +206,9 @@ export class ElecomDashboard implements OnInit, OnDestroy, AfterViewInit {
   getPercent(votes: number, total: number): number {
     return total > 0 ? Math.round((votes / total) * 100) : 0;
   }
-
   getColor(index: number): string {
     return this.COLORS[index % this.COLORS.length];
   }
-
   get participationRate(): number {
     return this.stats.totalVoters > 0
       ? Math.round((this.stats.voted / this.stats.totalVoters) * 100)
@@ -222,7 +219,6 @@ export class ElecomDashboard implements OnInit, OnDestroy, AfterViewInit {
     this.showAccountModal = true;
     this.accountForm = { name: '', email: '', password: '', course: '', year: '' };
   }
-
   closeAccountModal() {
     this.showAccountModal = false;
   }
@@ -250,19 +246,17 @@ export class ElecomDashboard implements OnInit, OnDestroy, AfterViewInit {
       Swal.fire({
         icon: 'success',
         title: 'Student Account Created!',
-        text: `${name} can now log in to the student portal.`,
+        text: `${name} can now log in.`,
         timer: 2000,
         showConfirmButton: false,
       });
     } catch (err: any) {
       this.creatingAccount = false;
-      if (err.code === 'auth/email-already-in-use') {
+      if (err.code === 'auth/email-already-in-use')
         Swal.fire({ icon: 'error', title: 'Email already in use.' });
-      } else if (err.code === 'auth/weak-password') {
+      else if (err.code === 'auth/weak-password')
         Swal.fire({ icon: 'error', title: 'Password must be at least 6 characters.' });
-      } else {
-        Swal.fire({ icon: 'error', title: 'Failed to create account. Try again.' });
-      }
+      else Swal.fire({ icon: 'error', title: 'Failed to create account. Try again.' });
     }
   }
 
@@ -270,11 +264,9 @@ export class ElecomDashboard implements OnInit, OnDestroy, AfterViewInit {
     this.recentActivities.unshift({ type, title, subtitle, time });
     if (this.recentActivities.length > 10) this.recentActivities.pop();
   }
-
   nowStr(): string {
     return new Date().toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' });
   }
-
   goTo(path: string): void {
     this.router.navigate(['/app/' + path.replace('/', '')]);
   }

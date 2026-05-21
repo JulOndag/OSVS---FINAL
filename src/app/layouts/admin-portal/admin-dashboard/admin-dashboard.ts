@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ElectionService, Election, Application, Candidate } from '../../../services/election';
 import { AuthService } from '../../../services/auth';
 import { forkJoin, Subscription } from 'rxjs';
+import { take } from 'rxjs/operators';
 import Swal from 'sweetalert2';
 import { Auth, createUserWithEmailAndPassword } from '@angular/fire/auth';
 import { Firestore, doc, setDoc } from '@angular/fire/firestore';
@@ -55,6 +56,15 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
     totalPositions: 7,
   };
 
+  saving = false;
+  approvingId: string | null = null;
+  rejectingId: string | null = null;
+  startingId: string | null = null;
+  endingId: string | null = null;
+  archivingId: string | null = null;
+  certifying = false;
+  flagging = false;
+
   showAuditModal = false;
   auditElection: Election | null = null;
   auditChecks: AuditCheck[] = [];
@@ -86,29 +96,28 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
   ) {}
 
   ngOnInit() {
+    // ── FIX: wait for Firebase Auth to initialize before loading data ──
+    this.auth.authReady$.pipe(take(1)).subscribe(() => {
+      this.initData();
+    });
+  }
+
+  private initData() {
     this.subs.add(
       this.svc.getElections().subscribe((e) => {
         const now = new Date();
         this.elections = e
           .filter((el) => !(el as any).archived)
           .map((el) => {
-            const start = new Date(el.startDate);
             const end = new Date(el.endDate);
-            if (isNaN(start.getTime()) || isNaN(end.getTime())) return el;
-
-            // ── FIX: only auto-complete, never auto-downgrade ──────
-            // If admin manually started an election, don't overwrite
-            // it back to 'upcoming' based on scheduled start date.
-            // Only auto-transition TO 'completed' when end time passes.
+            if (isNaN(end.getTime())) return el;
             if (el.status !== 'completed' && now > end && el.auditStatus !== 'clean') {
               this.svc.updateElection({ ...el, status: 'completed' }).subscribe();
               return { ...el, status: 'completed' };
             }
             return el;
           });
-
         this.loading = false;
-
         if (this.selectedResultElection) {
           const updated = e.find((el) => el.id === this.selectedResultElection!.id);
           if (updated) this.selectedResultElection = updated;
@@ -147,7 +156,6 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       }),
     );
 
-    // Auto-end: check every minute if active election passed its endDate
     this.autoEndInterval = setInterval(() => {
       const now = new Date();
       this.elections
@@ -181,7 +189,6 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
     }
   }
 
-  // ── Results ───────────────────────────────────────────────────
   loadResults(election: Election): void {
     this.selectedResultElection = election;
     this.loadingResults = true;
@@ -215,7 +222,6 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
     this.destroyAllCharts();
   }
 
-  // ── Pie charts ────────────────────────────────────────────────
   renderPieCharts(): void {
     this.resultsByPosition.forEach((group, i) => {
       const canvasId = `pie-admin-${i}`;
@@ -271,8 +277,8 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
     this.charts.clear();
   }
 
-  // ── Applications ──────────────────────────────────────────────
   approveApplication(app: Application) {
+    if (this.approvingId === app.id) return;
     Swal.fire({
       title: 'Approve candidate?',
       text: `${app.name} for ${app.position}`,
@@ -282,58 +288,69 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       confirmButtonText: 'Approve',
     }).then((r) => {
       if (!r.isConfirmed) return;
-      this.svc.updateApplication({ ...app, status: 'approved' }).subscribe(() => {
-        this.svc
-          .addCandidate({
-            name: app.name,
-            position: app.position,
-            party: app.party,
-            photo: app.photo || (app as any).photoUrl || '',
-            votes: 0,
-            bio: app.bio || '',
-            course: app.course,
-            year: app.year,
-            status: 'approved',
-            requirements: app.requirements,
-            electionId: app.electionId,
-            organization: (app as any).organization || '',
-          } as any)
-          .subscribe(() => {
-            // Notify student
-            this.svc
-              .addNotification({
-                role: 'student',
-                studentId: app.studentId,
-                type: 'approved',
-                title: '✅ Application Approved',
-                message: `Your application for ${app.position} has been approved. You are now an official candidate!`,
-                createdAt: new Date().toISOString(),
-                seen: false,
-              })
-              .subscribe();
-
-            this.svc
-              .addAuditLog({
-                action: 'CANDIDATE_APPROVED',
-                performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
-                details: `Approved ${app.name} for ${app.position}`,
-                targetId: app.id,
-                createdAt: new Date().toISOString(),
-              })
-              .subscribe();
-
-            Swal.fire({
-              icon: 'success',
-              title: 'Candidate Approved!',
-              timer: 1000,
-              showConfirmButton: false,
+      this.approvingId = app.id;
+      this.svc.updateApplication({ ...app, status: 'approved' }).subscribe({
+        next: () => {
+          this.svc
+            .addCandidate({
+              name: app.name,
+              position: app.position,
+              party: app.party,
+              photo: app.photo || (app as any).photoUrl || '',
+              votes: 0,
+              bio: app.bio || '',
+              course: app.course,
+              year: app.year,
+              status: 'approved',
+              requirements: app.requirements,
+              electionId: app.electionId,
+              organization: (app as any).organization || '',
+              applicationId: app.id,
+            } as any)
+            .subscribe({
+              next: () => {
+                this.svc
+                  .addNotification({
+                    role: 'student',
+                    studentId: app.studentId,
+                    type: 'approved',
+                    title: '✅ Application Approved',
+                    message: `Your application for ${app.position} has been approved. You are now an official candidate!`,
+                    createdAt: new Date().toISOString(),
+                    seen: false,
+                  })
+                  .subscribe();
+                this.svc
+                  .addAuditLog({
+                    action: 'CANDIDATE_APPROVED',
+                    performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
+                    details: `Approved ${app.name} for ${app.position}`,
+                    targetId: app.id,
+                    createdAt: new Date().toISOString(),
+                  })
+                  .subscribe();
+                this.approvingId = null;
+                Swal.fire({
+                  icon: 'success',
+                  title: 'Candidate Approved!',
+                  timer: 1000,
+                  showConfirmButton: false,
+                });
+              },
+              error: () => {
+                this.approvingId = null;
+              },
             });
-          });
+        },
+        error: () => {
+          this.approvingId = null;
+        },
       });
     });
   }
 
   rejectApplication(app: Application) {
+    if (this.rejectingId === app.id) return;
     Swal.fire({
       title: 'Disqualify candidate?',
       text: `${app.name} for ${app.position}`,
@@ -343,41 +360,44 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       confirmButtonText: 'Disqualify',
     }).then((r) => {
       if (!r.isConfirmed) return;
-      this.svc.updateApplication({ ...app, status: 'rejected' }).subscribe(() => {
-        // Notify student
-        this.svc
-          .addNotification({
-            role: 'student',
-            studentId: app.studentId,
-            type: 'disqualified',
-            title: '❌ Application Disqualified',
-            message: `Your application for ${app.position} has been disqualified.`,
-            createdAt: new Date().toISOString(),
-            seen: false,
-          })
-          .subscribe();
-
-        this.svc
-          .addAuditLog({
-            action: 'CANDIDATE_DISQUALIFIED',
-            performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
-            details: `Disqualified ${app.name} for ${app.position}`,
-            targetId: app.id,
-            createdAt: new Date().toISOString(),
-          })
-          .subscribe();
-
-        Swal.fire({
-          icon: 'info',
-          title: 'Application Disqualified',
-          timer: 1000,
-          showConfirmButton: false,
-        });
+      this.rejectingId = app.id;
+      this.svc.updateApplication({ ...app, status: 'rejected' }).subscribe({
+        next: () => {
+          this.svc
+            .addNotification({
+              role: 'student',
+              studentId: app.studentId,
+              type: 'disqualified',
+              title: '❌ Application Disqualified',
+              message: `Your application for ${app.position} has been disqualified.`,
+              createdAt: new Date().toISOString(),
+              seen: false,
+            })
+            .subscribe();
+          this.svc
+            .addAuditLog({
+              action: 'CANDIDATE_DISQUALIFIED',
+              performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
+              details: `Disqualified ${app.name} for ${app.position}`,
+              targetId: app.id,
+              createdAt: new Date().toISOString(),
+            })
+            .subscribe();
+          this.rejectingId = null;
+          Swal.fire({
+            icon: 'info',
+            title: 'Application Disqualified',
+            timer: 1000,
+            showConfirmButton: false,
+          });
+        },
+        error: () => {
+          this.rejectingId = null;
+        },
       });
     });
   }
 
-  // ── Getters ───────────────────────────────────────────────────
   get activeElection() {
     return this.elections.find((e) => e.status === 'active') || null;
   }
@@ -398,7 +418,6 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
     return group.candidates[0]?.id === c.id && c.votes > 0;
   }
 
-  // ── Election modal ────────────────────────────────────────────
   openCreate() {
     this.isEditMode = false;
     this.form = {
@@ -431,11 +450,20 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   closeModal() {
+    if (this.saving) return;
     this.showModal = false;
   }
 
   save() {
-    if (!this.form.name || !this.form.startDate || !this.form.endDate) return;
+    if (this.saving) return;
+    if (!this.form.name.trim() || !this.form.startDate || !this.form.endDate) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Missing fields',
+        text: 'Name, start date and end date are required.',
+      });
+      return;
+    }
     const start = new Date(`${this.form.startDate}T${this.form.startTime}:00`);
     const end = new Date(`${this.form.endDate}T${this.form.endTime}:00`);
     const now = new Date();
@@ -455,45 +483,72 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       });
       return;
     }
-
-    // ── FIX: when editing, preserve manually-set status ──────────
-    // Only compute status for new elections. For edits, only
-    // auto-complete if end has passed — never downgrade active → upcoming.
+    const nameLower = this.form.name.trim().toLowerCase();
+    const startIso = start.toISOString();
+    const isDuplicate = this.elections.some((e) => {
+      if (this.isEditMode && e.id === (this.selectedElection as Election).id) return false;
+      return e.name.trim().toLowerCase() === nameLower && e.startDate === startIso;
+    });
+    if (isDuplicate) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Duplicate Election',
+        text: `An election named "${this.form.name.trim()}" with the same start date already exists.`,
+      });
+      return;
+    }
     const computedStatus: 'upcoming' | 'active' | 'completed' =
       now < start ? 'upcoming' : now <= end ? 'active' : 'completed';
-
+    if (!this.isEditMode && computedStatus === 'active' && this.activeElection) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'An election is already active!',
+        text: `"${this.activeElection.name}" is currently running.`,
+      });
+      return;
+    }
+    this.saving = true;
     if (this.isEditMode) {
       const existing = this.selectedElection as Election;
-      // Preserve 'active' status if admin manually started it
       const preservedStatus: 'upcoming' | 'active' | 'completed' =
         existing.status === 'active' && now <= end ? 'active' : computedStatus;
-
       this.svc
         .updateElection({
           ...existing,
           ...this.form,
-          startDate: start.toISOString(),
+          startDate: startIso,
           endDate: end.toISOString(),
           status: preservedStatus,
         })
-        .subscribe(() => {
-          this.svc
-            .addAuditLog({
-              action: 'ELECTION_UPDATED',
-              performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
-              details: `Updated election "${this.form.name}"`,
-              targetId: existing.id,
-              createdAt: new Date().toISOString(),
-            })
-            .subscribe();
-          this.closeModal();
-          Swal.fire({ icon: 'success', title: 'Updated!', timer: 1000, showConfirmButton: false });
+        .subscribe({
+          next: () => {
+            this.svc
+              .addAuditLog({
+                action: 'ELECTION_UPDATED',
+                performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
+                details: `Updated election "${this.form.name}"`,
+                targetId: existing.id,
+                createdAt: new Date().toISOString(),
+              })
+              .subscribe();
+            this.saving = false;
+            this.showModal = false;
+            Swal.fire({
+              icon: 'success',
+              title: 'Updated!',
+              timer: 1000,
+              showConfirmButton: false,
+            });
+          },
+          error: () => {
+            this.saving = false;
+          },
         });
     } else {
       this.svc
         .addElection({
           ...this.form,
-          startDate: start.toISOString(),
+          startDate: startIso,
           endDate: end.toISOString(),
           totalVoters: 0,
           voted: 0,
@@ -502,33 +557,39 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
           createdBy: 'admin',
           createdAt: new Date().toISOString(),
         } as any)
-        .subscribe(() => {
-          this.svc
-            .addAuditLog({
-              action: 'ELECTION_CREATED',
-              performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
-              details: `Created election "${this.form.name}"`,
-              createdAt: new Date().toISOString(),
-            })
-            .subscribe();
-          this.closeModal();
-          Swal.fire({
-            icon: 'success',
-            title: 'Election Created!',
-            timer: 1000,
-            showConfirmButton: false,
-          });
+        .subscribe({
+          next: () => {
+            this.svc
+              .addAuditLog({
+                action: 'ELECTION_CREATED',
+                performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
+                details: `Created election "${this.form.name}"`,
+                createdAt: new Date().toISOString(),
+              })
+              .subscribe();
+            this.saving = false;
+            this.showModal = false;
+            Swal.fire({
+              icon: 'success',
+              title: 'Election Created!',
+              timer: 1000,
+              showConfirmButton: false,
+            });
+          },
+          error: () => {
+            this.saving = false;
+          },
         });
     }
   }
 
-  // ── Start ─────────────────────────────────────────────────────
   start(e: Election) {
+    if (this.startingId === e.id) return;
     if (this.activeElection) {
       Swal.fire({
         icon: 'warning',
         title: 'An election is already active!',
-        text: `"${this.activeElection.name}" is currently running. End it first.`,
+        text: `"${this.activeElection.name}" is currently running.`,
       });
       return;
     }
@@ -541,28 +602,35 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       confirmButtonText: 'Yes, Start!',
     }).then((r) => {
       if (!r.isConfirmed) return;
-      this.svc.updateElection({ ...e, status: 'active' }).subscribe(() => {
-        this.svc
-          .addAuditLog({
-            action: 'ELECTION_STARTED',
-            performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
-            details: `Started election "${e.name}"`,
-            targetId: e.id,
-            createdAt: new Date().toISOString(),
-          })
-          .subscribe();
-        Swal.fire({
-          icon: 'success',
-          title: 'Election Started!',
-          timer: 1200,
-          showConfirmButton: false,
-        });
+      this.startingId = e.id;
+      this.svc.updateElection({ ...e, status: 'active' }).subscribe({
+        next: () => {
+          this.svc
+            .addAuditLog({
+              action: 'ELECTION_STARTED',
+              performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
+              details: `Started election "${e.name}"`,
+              targetId: e.id,
+              createdAt: new Date().toISOString(),
+            })
+            .subscribe();
+          this.startingId = null;
+          Swal.fire({
+            icon: 'success',
+            title: 'Election Started!',
+            timer: 1200,
+            showConfirmButton: false,
+          });
+        },
+        error: () => {
+          this.startingId = null;
+        },
       });
     });
   }
 
-  // ── End ───────────────────────────────────────────────────────
   end(e: Election) {
+    if (this.endingId === e.id) return;
     Swal.fire({
       title: 'End Election?',
       text: 'This will close voting and finalize results.',
@@ -572,64 +640,76 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       confirmButtonText: 'Yes, End!',
     }).then((r) => {
       if (!r.isConfirmed) return;
-      this.svc.updateElection({ ...e, status: 'completed' }).subscribe(() => {
-        this.svc
-          .addAuditLog({
-            action: 'ELECTION_ENDED',
-            performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
-            details: `Ended election "${e.name}"`,
-            targetId: e.id,
-            createdAt: new Date().toISOString(),
-          })
-          .subscribe();
-        Swal.fire({
-          icon: 'success',
-          title: 'Election Ended!',
-          timer: 1200,
-          showConfirmButton: false,
-        });
+      this.endingId = e.id;
+      this.svc.updateElection({ ...e, status: 'completed' }).subscribe({
+        next: () => {
+          this.svc
+            .addAuditLog({
+              action: 'ELECTION_ENDED',
+              performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
+              details: `Ended election "${e.name}"`,
+              targetId: e.id,
+              createdAt: new Date().toISOString(),
+            })
+            .subscribe();
+          this.endingId = null;
+          Swal.fire({
+            icon: 'success',
+            title: 'Election Ended!',
+            timer: 1200,
+            showConfirmButton: false,
+          });
+        },
+        error: () => {
+          this.endingId = null;
+        },
       });
     });
   }
 
-  // ── Archive ───────────────────────────────────────────────────
   archive(e: Election) {
+    if (this.archivingId === e.id) return;
     const isActive = e.status === 'active';
     Swal.fire({
       title: isActive ? '⚠️ Archive Active Election?' : 'Archive Election?',
-      text: isActive
-        ? `"${e.name}" is currently LIVE. Archiving will hide it from all views.`
-        : `Archive "${e.name}"? It will be hidden but not permanently deleted.`,
+      text: isActive ? `"${e.name}" is currently LIVE.` : `Archive "${e.name}"?`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#f59e0b',
       confirmButtonText: 'Archive',
     }).then((r) => {
       if (!r.isConfirmed) return;
-      this.svc.archiveElection(e.id).subscribe(() => {
-        this.svc
-          .addAuditLog({
-            action: 'ELECTION_ARCHIVED',
-            performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
-            details: `Archived ${isActive ? 'ACTIVE ' : ''}election "${e.name}"`,
-            targetId: e.id,
-            createdAt: new Date().toISOString(),
-          })
-          .subscribe();
+      this.archivingId = e.id;
+      this.svc.archiveElection(e.id).subscribe({
+        next: () => {
+          this.svc
+            .addAuditLog({
+              action: 'ELECTION_ARCHIVED',
+              performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
+              details: `Archived election "${e.name}"`,
+              targetId: e.id,
+              createdAt: new Date().toISOString(),
+            })
+            .subscribe();
+          this.archivingId = null;
+        },
+        error: () => {
+          this.archivingId = null;
+        },
       });
     });
   }
 
-  // ── Account modal ─────────────────────────────────────────────
   openAccountModal() {
     this.showAccountModal = true;
     this.accountForm = { name: '', email: '', password: '' };
   }
   closeAccountModal() {
-    this.showAccountModal = false;
+    if (!this.creatingAccount) this.showAccountModal = false;
   }
 
   async createElecomAccount() {
+    if (this.creatingAccount) return;
     const { name, email, password } = this.accountForm;
     if (!name || !email || !password) {
       Swal.fire({ icon: 'warning', title: 'Please fill in all required fields.' });
@@ -670,7 +750,6 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
     }
   }
 
-  // ── Audit modal ───────────────────────────────────────────────
   openAudit(e: Election) {
     this.auditElection = e;
     this.auditChecks = [];
@@ -701,7 +780,6 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
         const t = new Date(x.submittedAt).getTime();
         return t < new Date(e.startDate).getTime() || t > new Date(e.endDate).getTime();
       }).length;
-
       this.auditChecks = [
         dupes === 0
           ? { label: 'Duplicate Votes', status: 'ok', detail: 'No duplicate votes found.' }
@@ -764,64 +842,74 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   certify() {
-    if (!this.auditElection) return;
+    if (this.certifying || !this.auditElection) return;
+    this.certifying = true;
     this.svc
       .updateElection({
         ...this.auditElection,
         auditStatus: 'clean',
         certifiedAt: new Date().toISOString(),
       })
-      .subscribe(() => {
-        this.svc
-          .addAuditLog({
-            action: 'ELECTION_CERTIFIED',
-            performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
-            details: `Certified election "${this.auditElection!.name}"`,
-            targetId: this.auditElection!.id,
-            createdAt: new Date().toISOString(),
-          })
-          .subscribe();
-        this.notify('clean');
-        this.closeAudit();
-        Swal.fire({
-          icon: 'success',
-          title: 'Election Certified!',
-          timer: 1500,
-          showConfirmButton: false,
-        });
+      .subscribe({
+        next: () => {
+          this.svc
+            .addAuditLog({
+              action: 'ELECTION_CERTIFIED',
+              performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
+              details: `Certified election "${this.auditElection!.name}"`,
+              targetId: this.auditElection!.id,
+              createdAt: new Date().toISOString(),
+            })
+            .subscribe();
+          this.notify('clean');
+          this.certifying = false;
+          this.closeAudit();
+          Swal.fire({
+            icon: 'success',
+            title: 'Election Certified!',
+            timer: 1500,
+            showConfirmButton: false,
+          });
+        },
+        error: () => {
+          this.certifying = false;
+        },
       });
   }
 
   flag() {
-    if (!this.auditElection) return;
+    if (this.flagging || !this.auditElection) return;
     if (!this.auditNote.trim()) {
       Swal.fire({ icon: 'warning', title: 'Add a note before flagging.' });
       return;
     }
+    this.flagging = true;
     this.svc
-      .updateElection({
-        ...this.auditElection,
-        auditStatus: 'flagged',
-        auditNote: this.auditNote,
-      })
-      .subscribe(() => {
-        this.svc
-          .addAuditLog({
-            action: 'ELECTION_FLAGGED',
-            performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
-            details: `Flagged election "${this.auditElection!.name}". Reason: ${this.auditNote}`,
-            targetId: this.auditElection!.id,
-            createdAt: new Date().toISOString(),
-          })
-          .subscribe();
-        this.notify('flagged');
-        this.closeAudit();
-        Swal.fire({
-          icon: 'warning',
-          title: 'Election Flagged!',
-          timer: 1500,
-          showConfirmButton: false,
-        });
+      .updateElection({ ...this.auditElection, auditStatus: 'flagged', auditNote: this.auditNote })
+      .subscribe({
+        next: () => {
+          this.svc
+            .addAuditLog({
+              action: 'ELECTION_FLAGGED',
+              performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
+              details: `Flagged election "${this.auditElection!.name}". Reason: ${this.auditNote}`,
+              targetId: this.auditElection!.id,
+              createdAt: new Date().toISOString(),
+            })
+            .subscribe();
+          this.notify('flagged');
+          this.flagging = false;
+          this.closeAudit();
+          Swal.fire({
+            icon: 'warning',
+            title: 'Election Flagged!',
+            timer: 1500,
+            showConfirmButton: false,
+          });
+        },
+        error: () => {
+          this.flagging = false;
+        },
       });
   }
 
@@ -843,7 +931,6 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       .subscribe();
   }
 
-  // ── Helpers ───────────────────────────────────────────────────
   statusClass(s: string) {
     return s === 'active'
       ? 'status-active'

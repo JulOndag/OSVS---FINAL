@@ -1,8 +1,8 @@
 import { Component, OnInit, OnDestroy, AfterViewChecked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Subscription, forkJoin } from 'rxjs';
 import { ElectionService, Election, Candidate } from '../../../services/election';
-import { forkJoin, Subscription } from 'rxjs';
 import { Chart, ArcElement, DoughnutController, Tooltip, Legend } from 'chart.js';
 import Swal from 'sweetalert2';
 
@@ -28,6 +28,7 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
   showModal = false;
   isEditMode = false;
   selectedElection: Partial<Election> = {};
+
   form = {
     name: '',
     description: '',
@@ -38,14 +39,22 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
     totalPositions: 7,
   };
 
+  // ── Submit guards ─────────────────────────────────────────────
+  saving = false;
+  startingId: string | null = null;
+  endingId: string | null = null;
+  archivingId: string | null = null;
+  certifying = false;
+  flagging = false;
+
   showViewModal = false;
   viewingElection: Election | null = null;
 
-  // ── Results modal ─────────────────────────────────────────────
   showResultsModal = false;
   selectedResultElection: Election | null = null;
   resultsByPosition: { position: string; candidates: Candidate[]; total: number }[] = [];
   loadingResults = false;
+
   private charts: Map<string, Chart> = new Map();
   private chartsNeedRender = false;
 
@@ -68,13 +77,18 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
   auditLoading = false;
   auditNote = '';
 
+  private electionSub?: Subscription;
   private autoEndInterval: any;
-  private subs = new Subscription();
 
   constructor(private svc: ElectionService) {}
 
-  ngOnInit() {
-    this.loadElections();
+  ngOnInit(): void {
+    this.loading = true;
+    this.electionSub = this.svc.getElections().subscribe((e) => {
+      this.elections = e.filter((el) => !(el as any).archived);
+      this.loading = false;
+    });
+
     this.autoEndInterval = setInterval(() => {
       const now = new Date();
       this.elections
@@ -90,14 +104,13 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
                 createdAt: new Date().toISOString(),
               })
               .subscribe();
-            this.loadElections();
           });
         });
     }, 60_000);
   }
 
-  ngOnDestroy() {
-    this.subs.unsubscribe();
+  ngOnDestroy(): void {
+    this.electionSub?.unsubscribe();
     this.destroyAllCharts();
     if (this.autoEndInterval) clearInterval(this.autoEndInterval);
   }
@@ -107,14 +120,6 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
       this.chartsNeedRender = false;
       setTimeout(() => this.renderPieCharts(), 50);
     }
-  }
-
-  loadElections() {
-    this.loading = true;
-    this.svc.getElections().subscribe((e) => {
-      this.elections = e.filter((el) => !(el as any).archived);
-      this.loading = false;
-    });
   }
 
   get activeElection(): Election | null {
@@ -141,8 +146,7 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
     return group.candidates[0]?.id === c.id && c.votes > 0;
   }
 
-  // ── Create / Edit ─────────────────────────────────────────────
-  openCreate() {
+  openCreate(): void {
     this.isEditMode = false;
     this.form = {
       name: '',
@@ -155,7 +159,8 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
     };
     this.showModal = true;
   }
-  openEdit(e: Election) {
+
+  openEdit(e: Election): void {
     this.isEditMode = true;
     this.selectedElection = e;
     const startDT = new Date(e.startDate);
@@ -171,15 +176,20 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
     };
     this.showModal = true;
   }
-  closeModal() {
+
+  closeModal(): void {
+    if (this.saving) return; // don't close while saving
     this.showModal = false;
   }
 
-  save() {
+  save(): void {
+    if (this.saving) return; // ── GUARD: block double-click
     if (!this.form.name || !this.form.startDate || !this.form.endDate) return;
+
     const start = new Date(`${this.form.startDate}T${this.form.startTime}:00`);
     const end = new Date(`${this.form.endDate}T${this.form.endTime}:00`);
     const now = new Date();
+
     if (isNaN(start.getTime()) || isNaN(end.getTime())) {
       Swal.fire({ icon: 'warning', title: 'Invalid dates' });
       return;
@@ -188,8 +198,11 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
       Swal.fire({ icon: 'warning', title: 'End must be after start' });
       return;
     }
+
     const status: 'upcoming' | 'active' | 'completed' =
       now < start ? 'upcoming' : now <= end ? 'active' : 'completed';
+
+    this.saving = true;
 
     if (this.isEditMode) {
       this.svc
@@ -200,10 +213,20 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
           endDate: end.toISOString(),
           status,
         })
-        .subscribe(() => {
-          this.loadElections();
-          this.closeModal();
-          Swal.fire({ icon: 'success', title: 'Updated!', timer: 1000, showConfirmButton: false });
+        .subscribe({
+          next: () => {
+            this.saving = false;
+            this.showModal = false;
+            Swal.fire({
+              icon: 'success',
+              title: 'Updated!',
+              timer: 1000,
+              showConfirmButton: false,
+            });
+          },
+          error: () => {
+            this.saving = false;
+          },
         });
     } else {
       this.svc
@@ -218,37 +241,41 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
           createdBy: 'admin',
           createdAt: new Date().toISOString(),
         } as any)
-        .subscribe(() => {
-          this.loadElections();
-          this.closeModal();
-          Swal.fire({
-            icon: 'success',
-            title: 'Election Created!',
-            timer: 1000,
-            showConfirmButton: false,
-          });
+        .subscribe({
+          next: () => {
+            this.saving = false;
+            this.showModal = false;
+            Swal.fire({
+              icon: 'success',
+              title: 'Election Created!',
+              timer: 1000,
+              showConfirmButton: false,
+            });
+          },
+          error: () => {
+            this.saving = false;
+          },
         });
     }
   }
 
-  // ── View ──────────────────────────────────────────────────────
-  viewElection(e: Election) {
+  viewElection(e: Election): void {
     this.viewingElection = e;
     this.showViewModal = true;
   }
-  closeViewModal() {
+  closeViewModal(): void {
     this.showViewModal = false;
     this.viewingElection = null;
   }
 
-  // ── Results ───────────────────────────────────────────────────
-  loadResults(election: Election) {
+  loadResults(election: Election): void {
     this.selectedResultElection = election;
     this.loadingResults = true;
     this.showResultsModal = true;
     this.destroyAllCharts();
     this.resultsByPosition = [];
-    this.svc.getCandidates().subscribe((candidates) => {
+
+    this.svc.fetchCandidates().subscribe((candidates) => {
       const filtered = candidates.filter((c) => (c as any).electionId === election.id);
       const map = new Map<string, Candidate[]>();
       for (const c of filtered) {
@@ -267,7 +294,8 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
       this.chartsNeedRender = true;
     });
   }
-  closeResults() {
+
+  closeResults(): void {
     this.showResultsModal = false;
     this.selectedResultElection = null;
     this.resultsByPosition = [];
@@ -321,13 +349,14 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
       this.charts.set(canvasId, chart);
     });
   }
+
   destroyAllCharts(): void {
     this.charts.forEach((c) => c.destroy());
     this.charts.clear();
   }
 
-  // ── Start / End / Archive ─────────────────────────────────────
-  start(e: Election) {
+  start(e: Election): void {
+    if (this.startingId === e.id) return; // ── GUARD
     if (this.activeElection) {
       Swal.fire({
         icon: 'warning',
@@ -345,28 +374,35 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
       confirmButtonText: 'Yes, Start!',
     }).then((r) => {
       if (!r.isConfirmed) return;
-      this.svc.updateElection({ ...e, status: 'active' }).subscribe(() => {
-        this.svc
-          .addAuditLog({
-            action: 'ELECTION_STARTED',
-            performedBy: 'Admin',
-            details: `Started "${e.name}"`,
-            targetId: e.id,
-            createdAt: new Date().toISOString(),
-          })
-          .subscribe();
-        this.loadElections();
-        Swal.fire({
-          icon: 'success',
-          title: 'Election Started!',
-          timer: 1200,
-          showConfirmButton: false,
-        });
+      this.startingId = e.id;
+      this.svc.updateElection({ ...e, status: 'active' }).subscribe({
+        next: () => {
+          this.svc
+            .addAuditLog({
+              action: 'ELECTION_STARTED',
+              performedBy: 'Admin',
+              details: `Started "${e.name}"`,
+              targetId: e.id,
+              createdAt: new Date().toISOString(),
+            })
+            .subscribe();
+          this.startingId = null;
+          Swal.fire({
+            icon: 'success',
+            title: 'Election Started!',
+            timer: 1200,
+            showConfirmButton: false,
+          });
+        },
+        error: () => {
+          this.startingId = null;
+        },
       });
     });
   }
 
-  end(e: Election) {
+  end(e: Election): void {
+    if (this.endingId === e.id) return; // ── GUARD
     Swal.fire({
       title: 'End Election?',
       text: 'This will close voting and finalize results.',
@@ -376,28 +412,35 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
       confirmButtonText: 'Yes, End!',
     }).then((r) => {
       if (!r.isConfirmed) return;
-      this.svc.updateElection({ ...e, status: 'completed' }).subscribe(() => {
-        this.svc
-          .addAuditLog({
-            action: 'ELECTION_ENDED',
-            performedBy: 'Admin',
-            details: `Ended "${e.name}"`,
-            targetId: e.id,
-            createdAt: new Date().toISOString(),
-          })
-          .subscribe();
-        this.loadElections();
-        Swal.fire({
-          icon: 'success',
-          title: 'Election Ended!',
-          timer: 1200,
-          showConfirmButton: false,
-        });
+      this.endingId = e.id;
+      this.svc.updateElection({ ...e, status: 'completed' }).subscribe({
+        next: () => {
+          this.svc
+            .addAuditLog({
+              action: 'ELECTION_ENDED',
+              performedBy: 'Admin',
+              details: `Ended "${e.name}"`,
+              targetId: e.id,
+              createdAt: new Date().toISOString(),
+            })
+            .subscribe();
+          this.endingId = null;
+          Swal.fire({
+            icon: 'success',
+            title: 'Election Ended!',
+            timer: 1200,
+            showConfirmButton: false,
+          });
+        },
+        error: () => {
+          this.endingId = null;
+        },
       });
     });
   }
 
-  archive(e: Election) {
+  archive(e: Election): void {
+    if (this.archivingId === e.id) return; // ── GUARD
     const isActive = e.status === 'active';
     Swal.fire({
       title: isActive ? '⚠️ Archive Active Election?' : 'Archive Election?',
@@ -410,40 +453,45 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
       confirmButtonText: 'Archive',
     }).then((r) => {
       if (!r.isConfirmed) return;
-      this.svc.archiveElection(e.id).subscribe(() => {
-        this.svc
-          .addAuditLog({
-            action: 'ELECTION_ARCHIVED',
-            performedBy: 'Admin',
-            details: `Archived "${e.name}"`,
-            targetId: e.id,
-            createdAt: new Date().toISOString(),
-          })
-          .subscribe();
-        this.loadElections();
+      this.archivingId = e.id;
+      this.svc.archiveElection(e.id).subscribe({
+        next: () => {
+          this.svc
+            .addAuditLog({
+              action: 'ELECTION_ARCHIVED',
+              performedBy: 'Admin',
+              details: `Archived "${e.name}"`,
+              targetId: e.id,
+              createdAt: new Date().toISOString(),
+            })
+            .subscribe();
+          this.archivingId = null;
+        },
+        error: () => {
+          this.archivingId = null;
+        },
       });
     });
   }
 
-  // ── Audit ─────────────────────────────────────────────────────
-  openAudit(e: Election) {
+  openAudit(e: Election): void {
     this.auditElection = e;
     this.auditChecks = [];
     this.auditNote = '';
     this.showAuditModal = true;
     this.runAudit(e);
   }
-  closeAudit() {
+  closeAudit(): void {
     this.showAuditModal = false;
     this.auditElection = null;
   }
 
-  runAudit(e: Election) {
+  runAudit(e: Election): void {
     this.auditLoading = true;
     forkJoin({
-      records: this.svc.getVoteRecords(),
-      voters: this.svc.getVoters(),
-      candidates: this.svc.getCandidates(),
+      records: this.svc.fetchVoteRecords(),
+      voters: this.svc.fetchVoters(),
+      candidates: this.svc.fetchCandidates(),
     }).subscribe(({ records, voters, candidates }) => {
       const r = records.filter((x) => x.electionId === e.id);
       const c = candidates.filter((x) => (x as any).electionId === e.id);
@@ -517,49 +565,61 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
     return 'clean';
   }
 
-  certify() {
-    if (!this.auditElection) return;
+  certify(): void {
+    if (this.certifying || !this.auditElection) return; // ── GUARD
+    this.certifying = true;
     this.svc
       .updateElection({
         ...this.auditElection,
         auditStatus: 'clean',
         certifiedAt: new Date().toISOString(),
       })
-      .subscribe(() => {
-        this.notify('clean');
-        this.loadElections();
-        this.closeAudit();
-        Swal.fire({
-          icon: 'success',
-          title: 'Election Certified!',
-          timer: 1500,
-          showConfirmButton: false,
-        });
+      .subscribe({
+        next: () => {
+          this.notify('clean');
+          this.certifying = false;
+          this.closeAudit();
+          Swal.fire({
+            icon: 'success',
+            title: 'Election Certified!',
+            timer: 1500,
+            showConfirmButton: false,
+          });
+        },
+        error: () => {
+          this.certifying = false;
+        },
       });
   }
 
-  flag() {
-    if (!this.auditElection) return;
+  flag(): void {
+    if (this.flagging || !this.auditElection) return; // ── GUARD
     if (!this.auditNote.trim()) {
       Swal.fire({ icon: 'warning', title: 'Add a note before flagging.' });
       return;
     }
+    this.flagging = true;
     this.svc
       .updateElection({ ...this.auditElection, auditStatus: 'flagged', auditNote: this.auditNote })
-      .subscribe(() => {
-        this.notify('flagged');
-        this.loadElections();
-        this.closeAudit();
-        Swal.fire({
-          icon: 'warning',
-          title: 'Election Flagged!',
-          timer: 1500,
-          showConfirmButton: false,
-        });
+      .subscribe({
+        next: () => {
+          this.notify('flagged');
+          this.flagging = false;
+          this.closeAudit();
+          Swal.fire({
+            icon: 'warning',
+            title: 'Election Flagged!',
+            timer: 1500,
+            showConfirmButton: false,
+          });
+        },
+        error: () => {
+          this.flagging = false;
+        },
       });
   }
 
-  notify(type: 'clean' | 'flagged') {
+  notify(type: 'clean' | 'flagged'): void {
     if (!this.auditElection) return;
     this.svc
       .addNotification({
@@ -577,17 +637,17 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
       .subscribe();
   }
 
-  statusClass(s: string) {
+  statusClass(s: string): string {
     return s === 'active'
       ? 'status-active'
       : s === 'upcoming'
         ? 'status-upcoming'
         : 'status-completed';
   }
-  auditClass(s?: string) {
+  auditClass(s?: string): string {
     return s === 'clean' ? 'audit-clean' : s === 'flagged' ? 'audit-flagged' : 'audit-pending';
   }
-  checkIcon(s: 'ok' | 'warning' | 'error') {
+  checkIcon(s: 'ok' | 'warning' | 'error'): string {
     return s === 'ok' ? '✅' : s === 'warning' ? '⚠️' : '❌';
   }
 }

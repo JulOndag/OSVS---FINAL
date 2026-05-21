@@ -15,7 +15,6 @@ type BallotView = 'ballot' | 'success';
 
 const ABSTAIN = '__ABSTAIN__';
 
-// Preferred position order
 const POSITION_ORDER = [
   'President',
   'Vice President',
@@ -44,7 +43,6 @@ export class StudentBallot implements OnInit {
   voter: Voter | null = null;
   votes: Record<string, string> = {};
 
-  /** Resolved candidate objects shown in the success summary */
   voteSummary: { position: string; candidate: Candidate | null; abstained: boolean }[] = [];
 
   view: BallotView = 'ballot';
@@ -71,7 +69,6 @@ export class StudentBallot implements OnInit {
     }
 
     if (user) {
-      // voters collection is keyed on studentId (e.g. "2024-0001"), not the Firebase UID
       const studentId = user.studentId ?? user.id;
       this.svc.getVoterByStudentId(studentId).subscribe((voters: Voter[]) => {
         this.voter = voters[0] ?? null;
@@ -114,7 +111,6 @@ export class StudentBallot implements OnInit {
         positionMap.get(c.position)!.push(c);
       });
 
-      // Sort positions by predefined order
       this.positions = Array.from(positionMap.entries())
         .sort(([a], [b]) => {
           const ai = POSITION_ORDER.indexOf(a);
@@ -130,34 +126,57 @@ export class StudentBallot implements OnInit {
     });
   }
 
-  // ── Getters ───────────────────────────────────────────────
+  // ── Getters ───────────────────────────────────────────────────
 
-  /** True if this voter's hasVoted flag is set — blocks re-voting */
   get hasVoted(): boolean {
     return this.voter?.hasVoted ?? false;
   }
+
   get totalPositions(): number {
     return this.positions.length;
   }
+
   get answeredCount(): number {
     return Object.keys(this.votes).length;
   }
+
   get progressPercent(): number {
     return this.totalPositions ? (this.answeredCount / this.totalPositions) * 100 : 0;
   }
+
   get allAnswered(): boolean {
     return this.answeredCount === this.totalPositions && this.totalPositions > 0;
   }
-  /** All conditions required to actually submit are met */
-  get canSubmit(): boolean {
-    return this.allAnswered && !!this.selectedElection && !this.submitting;
-  }
-  /** Voter record couldn't be found — warn but still allow submission */
+
+  /**
+   * FIX: was missing — HTML uses *ngIf="voterMissing"
+   * True when voter record couldn't be found in Firestore.
+   * Shows a warning in the footer but still allows viewing the ballot.
+   */
   get voterMissing(): boolean {
     return !this.loading && !this.ballotLoading && !this.voter;
   }
 
-  // ── Selection ─────────────────────────────────────────────
+  /**
+   * FIX: was missing — HTML uses [disabled]="!canSubmit"
+   * All conditions required to actually submit the ballot:
+   *  - All positions answered
+   *  - An election is loaded
+   *  - Not currently submitting (double-submit guard)
+   *  - Voter record exists with a valid Firestore ID
+   */
+  get canSubmit(): boolean {
+    return (
+      this.allAnswered &&
+      !!this.selectedElection &&
+      !this.submitting &&
+      !!this.voter &&
+      !!this.voter.id &&
+      this.voter.id.trim() !== ''
+    );
+  }
+
+  // ── Selection ─────────────────────────────────────────────────
 
   selectCandidate(position: string, candidateId: string): void {
     if (this.hasVoted || this.view === 'success') return;
@@ -185,7 +204,7 @@ export class StudentBallot implements OnInit {
     return this.votes[position] === ABSTAIN;
   }
 
-  // ── Submit ────────────────────────────────────────────────
+  // ── Submit ────────────────────────────────────────────────────
 
   buildSummary(): void {
     const allCandidates = this.positions.flatMap((p) => p.candidates);
@@ -200,27 +219,31 @@ export class StudentBallot implements OnInit {
   }
 
   submitBallot(): void {
-    if (!this.allAnswered || !this.selectedElection) return;
+    // canSubmit already checks all conditions — this is a final safety net
+    if (!this.canSubmit) return;
 
-    // Double-guard: if voter already voted, do not proceed
+    // Double-submit guard: submitting flag is set immediately on first click.
+    // The HTML button is [disabled]="!canSubmit" which includes !submitting,
+    // so the button becomes unclickable the instant this runs.
+    if (this.submitting) return;
+
+    // Re-check hasVoted in case Firestore updated between page load and submit
     if (this.hasVoted) {
       Swal.fire({ icon: 'warning', title: 'You have already submitted your ballot.' });
       return;
     }
 
-    // Build a minimal voter stub from the auth user if the voter document
-    // wasn't found in Firestore — the vote record will still be saved.
-    const user = this.auth.getCurrentUser();
-    const effectiveVoter: Voter = this.voter ?? {
-      id: '',
-      studentId: (user as any)?.studentId ?? user?.id ?? '',
-      name: (user as any)?.displayName ?? '',
-      course: '',
-      year: '',
-      hasVoted: false,
-      verifiedAt: null,
-    };
+    // Voter ID guard — without a valid ID the Firestore path is 1 segment → crash
+    if (!this.voter || !this.voter.id || this.voter.id.trim() === '') {
+      Swal.fire({
+        icon: 'error',
+        title: 'Voter record not found',
+        text: 'Your voter account could not be linked. Please contact the administrator.',
+      });
+      return;
+    }
 
+    // Lock the button immediately — prevents any further clicks
     this.submitting = true;
 
     // Strip abstains — only real votes increment candidate tallies
@@ -231,32 +254,29 @@ export class StudentBallot implements OnInit {
 
     const candidateList = this.positions.flatMap((p) => p.candidates);
 
-    this.svc
-      .castVote(effectiveVoter, this.selectedElection, realVotes, candidateList, this.votes)
-      .subscribe({
-        next: () => {
-          this.submitting = false;
-          if (this.voter) this.voter = { ...this.voter, hasVoted: true };
-          this.buildSummary();
-          this.view = 'success';
-          setTimeout(() => {
-            this.router.navigate(['/app/student-details', this.selectedElection!.id], {
-              queryParams: { fromBallot: 'true' },
-            });
-          }, 1800);
-        },
-        error: (err) => {
-          this.submitting = false;
-          Swal.fire({
-            icon: 'error',
-            title: 'Vote Failed',
-            text: err.message || 'Something went wrong.',
-          });
-        },
-      });
+    this.svc.castVote(this.voter, this.selectedElection!, realVotes, candidateList).subscribe({
+      next: () => {
+        this.submitting = false;
+        if (this.voter) this.voter = { ...this.voter, hasVoted: true };
+        this.buildSummary();
+        this.view = 'success';
+        setTimeout(() => {
+          this.router.navigate(['/app/student-details', this.selectedElection!.id]);
+        }, 2000);
+      },
+      error: (err) => {
+        // Always unlock on error so user can retry
+        this.submitting = false;
+        Swal.fire({
+          icon: 'error',
+          title: 'Vote Failed',
+          text: err.message || 'Something went wrong.',
+        });
+      },
+    });
   }
 
-  // ── Helpers ───────────────────────────────────────────────
+  // ── Helpers ───────────────────────────────────────────────────
 
   getInitials(name: string): string {
     return name

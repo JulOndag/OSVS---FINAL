@@ -1,7 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
+import { take } from 'rxjs/operators';
+import { Subscription } from 'rxjs';
 import { ElectionService, Election, Candidate, VoteRecord } from '../../../../services/election';
 import { AuthService } from '../../../../services/auth';
 
@@ -24,16 +26,14 @@ interface ElectionHistory {
   templateUrl: './student-elections.html',
   styleUrl: './student-elections.scss',
 })
-export class StudentElections implements OnInit {
+export class StudentElections implements OnInit, OnDestroy {
   elections: Election[] = [];
   loading = true;
-
-  /** Track which elections this student has already voted in */
   votedElectionIds = new Set<string>();
-
-  /** History modal state */
   historyModal: ElectionHistory | null = null;
   historyLoading = false;
+
+  private subs = new Subscription();
 
   constructor(
     private svc: ElectionService,
@@ -42,20 +42,30 @@ export class StudentElections implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.svc.getElections().subscribe((elections) => {
-      this.elections = elections;
-      this.loading = false;
+    // ── FIX: wait for Firebase Auth before loading data ──
+    this.auth.authReady$.pipe(take(1)).subscribe(() => {
+      this.subs.add(
+        this.svc.getElections().subscribe((elections) => {
+          this.elections = elections;
+          this.loading = false;
+        }),
+      );
+      this.loadVotedIds();
     });
 
-    this.loadVotedIds();
+    this.subs.add(
+      this.router.events
+        .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+        .subscribe((e) => {
+          if (e.urlAfterRedirects.includes('student-elections')) {
+            this.loadVotedIds();
+          }
+        }),
+    );
+  }
 
-    this.router.events
-      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
-      .subscribe((e) => {
-        if (e.urlAfterRedirects.includes('student-elections')) {
-          this.loadVotedIds();
-        }
-      });
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
   }
 
   private loadVotedIds(): void {
@@ -70,7 +80,6 @@ export class StudentElections implements OnInit {
   goToBallot(election: Election): void {
     this.router.navigate(['/app/student-ballot', election.id]);
   }
-
   goToDetails(election: Election): void {
     this.router.navigate(['/app/student-details', election.id]);
   }
@@ -87,12 +96,9 @@ export class StudentElections implements OnInit {
   canVote(election: Election): boolean {
     return election.status === 'active' && !this.votedElectionIds.has(election.id);
   }
-
   hasVotedIn(election: Election): boolean {
     return election.status === 'active' && this.votedElectionIds.has(election.id);
   }
-
-  // ── NEW: true only when election is certified by admin ──────
   isCertified(election: Election): boolean {
     return election.auditStatus === 'clean';
   }
@@ -100,19 +106,15 @@ export class StudentElections implements OnInit {
   openHistory(election: Election): void {
     this.historyLoading = true;
     this.historyModal = { election, items: [] };
-
     const user = this.auth.getCurrentUser();
     if (!user) {
       this.historyLoading = false;
       return;
     }
-
     const studentId = user.studentId ?? user.id;
-
     let record: VoteRecord | null = null;
     let candidates: Candidate[] = [];
     let done = 0;
-
     const tryBuild = () => {
       done++;
       if (done < 2) return;
@@ -126,11 +128,8 @@ export class StudentElections implements OnInit {
         this.historyLoading = false;
         return;
       }
-
       const items: VoteHistoryItem[] = Object.entries(record.votes).map(([pos, cId]) => {
-        if (!cId) {
-          return { position: pos, candidateName: 'Abstained', party: '', abstained: true };
-        }
+        if (!cId) return { position: pos, candidateName: 'Abstained', party: '', abstained: true };
         const cand = candidates.find((c) => c.id === cId);
         return {
           position: pos,
@@ -139,16 +138,13 @@ export class StudentElections implements OnInit {
           abstained: false,
         };
       });
-
       this.historyModal = { election, items };
       this.historyLoading = false;
     };
-
     this.svc.getVoteRecordByStudentId(studentId).subscribe((records) => {
       record = records.find((r) => r.electionId === election.id) ?? null;
       tryBuild();
     });
-
     this.svc.getCandidatesByElection(election.id).subscribe((cands) => {
       candidates = cands;
       tryBuild();
