@@ -96,7 +96,6 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
   ) {}
 
   ngOnInit() {
-    // ── FIX: wait for Firebase Auth to initialize before loading data ──
     this.auth.authReady$.pipe(take(1)).subscribe(() => {
       this.initData();
     });
@@ -291,22 +290,12 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       this.approvingId = app.id;
       this.svc.updateApplication({ ...app, status: 'approved' }).subscribe({
         next: () => {
+          // ── FIX: use addCandidateFromApplication which checks electionId
+          //    so candidates never carry over to a different election
           this.svc
-            .addCandidate({
-              name: app.name,
-              position: app.position,
-              party: app.party,
-              photo: app.photo || (app as any).photoUrl || '',
-              votes: 0,
-              bio: app.bio || '',
-              course: app.course,
-              year: app.year,
-              status: 'approved',
-              requirements: app.requirements,
-              electionId: app.electionId,
+            .addCandidateFromApplication(app, {
               organization: (app as any).organization || '',
-              applicationId: app.id,
-            } as any)
+            })
             .subscribe({
               next: () => {
                 this.svc
@@ -464,9 +453,11 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       });
       return;
     }
+
     const start = new Date(`${this.form.startDate}T${this.form.startTime}:00`);
     const end = new Date(`${this.form.endDate}T${this.form.endTime}:00`);
     const now = new Date();
+
     if (isNaN(start.getTime()) || isNaN(end.getTime())) {
       Swal.fire({
         icon: 'warning',
@@ -475,6 +466,7 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       });
       return;
     }
+
     if (end <= start) {
       Swal.fire({
         icon: 'warning',
@@ -483,6 +475,8 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       });
       return;
     }
+
+    // ── FIX: block duplicate name + same start date ──────────────
     const nameLower = this.form.name.trim().toLowerCase();
     const startIso = start.toISOString();
     const isDuplicate = this.elections.some((e) => {
@@ -497,8 +491,32 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       });
       return;
     }
+
+    // ── FIX: block ANY overlapping date range across ALL elections ──
+    // Two elections overlap when: newStart < existingEnd AND newEnd > existingStart
+    // Completed elections are excluded since they are already done.
+    const overlappingElection = this.elections.find((e) => {
+      if (this.isEditMode && e.id === (this.selectedElection as Election).id) return false;
+      if (e.status === 'completed') return false;
+      const eStart = new Date(e.startDate).getTime();
+      const eEnd = new Date(e.endDate).getTime();
+      return start.getTime() < eEnd && end.getTime() > eStart;
+    });
+    if (overlappingElection) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Date Overlap',
+        html: `The selected dates overlap with <b>"${overlappingElection.name}"</b>
+               <br><small>(${new Date(overlappingElection.startDate).toLocaleDateString()} –
+               ${new Date(overlappingElection.endDate).toLocaleDateString()})</small>
+               <br><br>Please choose different dates.`,
+      });
+      return;
+    }
+
     const computedStatus: 'upcoming' | 'active' | 'completed' =
       now < start ? 'upcoming' : now <= end ? 'active' : 'completed';
+
     if (!this.isEditMode && computedStatus === 'active' && this.activeElection) {
       Swal.fire({
         icon: 'warning',
@@ -507,7 +525,9 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       });
       return;
     }
+
     this.saving = true;
+
     if (this.isEditMode) {
       const existing = this.selectedElection as Election;
       const preservedStatus: 'upcoming' | 'active' | 'completed' =
@@ -680,7 +700,7 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
     }).then((r) => {
       if (!r.isConfirmed) return;
       this.archivingId = e.id;
-      this.svc.archiveElection(e.id).subscribe({
+      this.svc.archiveElection(e).subscribe({
         next: () => {
           this.svc
             .addAuditLog({

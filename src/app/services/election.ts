@@ -11,6 +11,7 @@ import {
   getDocs,
   getDoc,
   addDoc,
+  setDoc,
 } from '@angular/fire/firestore';
 import { Observable, from, forkJoin, of } from 'rxjs';
 import { map, switchMap, take } from 'rxjs/operators';
@@ -67,6 +68,8 @@ export interface Election {
   auditStatus?: 'pending' | 'clean' | 'flagged';
   auditNote?: string;
   certifiedAt?: string;
+  archived?: boolean;
+  archivedAt?: string | null;
 }
 
 export interface Application {
@@ -119,8 +122,6 @@ export interface AuditLog {
 export class ElectionService {
   private fs = inject(Firestore);
 
-  // ── Private helpers ──────────────────────────────────────────
-
   private col(name: string) {
     return collection(this.fs, name);
   }
@@ -128,36 +129,22 @@ export class ElectionService {
     return doc(this.fs, name, id);
   }
 
-  /**
-   * LIVE stream — emits on every Firestore change.
-   * Subscribe once, keep alive, unsubscribe onDestroy.
-   */
   private list<T>(name: string): Observable<T[]> {
     return collectionData(this.col(name), { idField: 'id' }) as Observable<T[]>;
   }
 
-  /**
-   * LIVE filtered stream — same rules as list().
-   */
   private listWhere<T>(name: string, field: string, value: string): Observable<T[]> {
     return collectionData(query(this.col(name), where(field, '==', value)), {
       idField: 'id',
     }) as Observable<T[]>;
   }
 
-  /**
-   * ONE-TIME fetch — completes immediately after one emission.
-   * Safe to call inside callbacks, after saves, inside forkJoin.
-   */
   private fetch<T>(name: string): Observable<T[]> {
     return from(
       getDocs(this.col(name)).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() }) as T)),
     );
   }
 
-  /**
-   * ONE-TIME filtered fetch — same rules as fetch().
-   */
   private findWhere<T>(name: string, field: string, value: string): Observable<T[]> {
     return from(
       getDocs(query(this.col(name), where(field, '==', value))).then((s) =>
@@ -180,25 +167,18 @@ export class ElectionService {
   }
 
   // ── Candidates ───────────────────────────────────────────────
-
-  /** LIVE — subscribe once, keep alive, unsubscribe onDestroy */
   getCandidates(): Observable<Candidate[]> {
     return this.list<Candidate>('candidates');
   }
-
-  /** ONE-TIME — use after mutations or inside forkJoin */
   fetchCandidates(): Observable<Candidate[]> {
     return this.fetch<Candidate>('candidates');
   }
-
   addCandidate(c: Omit<Candidate, 'id'>): Observable<Candidate> {
     return this.add<Candidate>('candidates', c);
   }
-
   updateCandidate(c: Candidate): Observable<Candidate> {
     return this.update<Candidate>('candidates', c);
   }
-
   deleteCandidate(id: string): Observable<any> {
     return this.remove('candidates', id);
   }
@@ -208,7 +188,6 @@ export class ElectionService {
     return from(getDocs(query(this.col('candidates'), where('applicationId', '==', app.id)))).pipe(
       switchMap((snapshot) => {
         if (!snapshot.empty) {
-          // Candidate already exists — just update photo if missing
           const existingDoc = snapshot.docs[0];
           const existingData = existingDoc.data() as Candidate;
           if (resolvedPhoto && !existingData.photo) {
@@ -244,63 +223,67 @@ export class ElectionService {
   }
 
   // ── Voters ───────────────────────────────────────────────────
-
-  /** LIVE */
   getVoters(): Observable<Voter[]> {
     return this.list<Voter>('voters');
   }
-
-  /** ONE-TIME */
   fetchVoters(): Observable<Voter[]> {
     return this.fetch<Voter>('voters');
   }
-
   addVoter(v: Omit<Voter, 'id'>): Observable<Voter> {
     return this.add<Voter>('voters', v);
   }
-
   updateVoter(v: Voter): Observable<Voter> {
     return this.update<Voter>('voters', v);
   }
-
   deleteVoter(id: string): Observable<any> {
     return this.remove('voters', id);
   }
-
   getVoterByStudentId(studentId: string): Observable<Voter[]> {
     return this.findWhere<Voter>('voters', 'studentId', studentId);
   }
 
   // ── Elections ────────────────────────────────────────────────
-
-  /** LIVE — subscribe once onInit, unsubscribe onDestroy */
   getElections(): Observable<Election[]> {
     return this.list<Election>('elections');
   }
-
-  /** ONE-TIME — use after mutations */
   fetchElections(): Observable<Election[]> {
     return this.fetch<Election>('elections');
   }
 
   addElection(e: Omit<Election, 'id'>): Observable<Election> {
-    return this.add<Election>('elections', e);
+    const docId =
+      (e.name as string)
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') +
+      '-' +
+      Date.now();
+    const ref = doc(this.fs, 'elections', docId);
+    return from(setDoc(ref, e)).pipe(map(() => ({ id: docId, ...e }) as Election));
   }
 
   updateElection(e: Election): Observable<Election> {
     return this.update<Election>('elections', e);
   }
-
   deleteElection(id: string): Observable<any> {
     return this.remove('elections', id);
   }
 
-  archiveElection(id: string): Observable<any> {
-    return from(updateDoc(this.ref('elections', id), { archived: true }));
+  archiveElection(e: Election): Observable<any> {
+    return this.update<Election>('elections', { ...e, archived: true });
+  }
+
+  unarchiveElection(e: Election): Observable<Election> {
+    return this.update<Election>('elections', {
+      ...e,
+      archived: false,
+      archivedAt: null,
+    });
   }
 
   getActiveElection(): Observable<Election[]> {
-    return this.findWhere<Election>('elections', 'status', 'active');
+    return this.listWhere<Election>('elections', 'status', 'active');
   }
 
   getElectionById(id: string): Observable<Election | null> {
@@ -312,21 +295,15 @@ export class ElectionService {
   }
 
   // ── Applications ─────────────────────────────────────────────
-
-  /** LIVE */
   getApplications(): Observable<Application[]> {
     return this.list<Application>('applications');
   }
-
-  /** ONE-TIME */
   fetchApplications(): Observable<Application[]> {
     return this.fetch<Application>('applications');
   }
-
   submitApplication(a: Omit<Application, 'id'>): Observable<Application> {
     return this.add<Application>('applications', a);
   }
-
   updateApplication(a: Application): Observable<Application> {
     return this.update<Application>('applications', a);
   }
@@ -335,19 +312,14 @@ export class ElectionService {
     return this.findWhere<Application>('applications', 'studentId', id);
   }
 
-  /** LIVE stream by studentId — used by student-apply for real-time status */
   getApplicationByStudentIdLive(studentId: string): Observable<Application[]> {
     return this.listWhere<Application>('applications', 'studentId', studentId);
   }
 
   // ── Vote Records ─────────────────────────────────────────────
-
-  /** LIVE */
   getVoteRecords(): Observable<VoteRecord[]> {
     return this.list<VoteRecord>('voteRecords');
   }
-
-  /** ONE-TIME — use inside forkJoin (audit) */
   fetchVoteRecords(): Observable<VoteRecord[]> {
     return this.fetch<VoteRecord>('voteRecords');
   }
@@ -357,7 +329,6 @@ export class ElectionService {
   }
 
   // ── Notifications ────────────────────────────────────────────
-
   addNotification(n: any): Observable<any> {
     return this.add('notifications', n);
   }
@@ -375,7 +346,6 @@ export class ElectionService {
   }
 
   // ── Audit Logs ───────────────────────────────────────────────
-
   addAuditLog(log: Omit<AuditLog, 'id'>): Observable<AuditLog> {
     return this.add<AuditLog>('auditLogs', log);
   }
@@ -385,13 +355,6 @@ export class ElectionService {
   }
 
   // ── Cast Vote ────────────────────────────────────────────────
-  //
-  // DEDUPLICATION GUARD:
-  //   Before writing anything, check if this student already has a
-  //   voteRecord for this election. If yes → throw so the component
-  //   shows "already voted" instead of writing a duplicate.
-  //   This is the Firestore-level safety net on top of the UI guard.
-  //
   castVote(
     voter: Voter,
     election: Election,
@@ -401,7 +364,6 @@ export class ElectionService {
   ): Observable<any> {
     const ABSTAIN = '__ABSTAIN__';
 
-    // Step 0 — Firestore-level duplicate check
     return from(
       getDocs(
         query(
@@ -412,7 +374,6 @@ export class ElectionService {
       ),
     ).pipe(
       switchMap((existing) => {
-        // If a record already exists this student already voted — abort
         if (!existing.empty) {
           throw new Error('You have already submitted your ballot for this election.');
         }
@@ -432,7 +393,6 @@ export class ElectionService {
             return this.updateCandidate({ ...c, votes: c.votes + 1 });
           });
 
-        // Step 1 — write vote record
         return this.add('voteRecords', record).pipe(
           switchMap(() => {
             const updates: Observable<any>[] = [
@@ -440,7 +400,6 @@ export class ElectionService {
               this.updateElection({ ...election, voted: election.voted + 1 }),
             ];
 
-            // Step 2 — mark voter as hasVoted (only when ID is valid)
             if (voter.id && voter.id.trim() !== '') {
               updates.push(
                 this.updateVoter({

@@ -42,11 +42,11 @@ export class StudentElections implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    // ── FIX: wait for Firebase Auth before loading data ──
     this.auth.authReady$.pipe(take(1)).subscribe(() => {
       this.subs.add(
         this.svc.getElections().subscribe((elections) => {
-          this.elections = elections;
+          // ── FIX: hide archived elections from students ──
+          this.elections = elections.filter((e) => !e.archived);
           this.loading = false;
         }),
       );

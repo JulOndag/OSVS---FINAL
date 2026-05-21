@@ -29,9 +29,9 @@ export class Elections implements OnInit {
 
   loadElections(): void {
     this.loading = true;
-
     this.svc.getElections().subscribe((e) => {
-      this.elections = e;
+      // ── FIX: hide archived elections from this view ──
+      this.elections = e.filter((el) => !el.archived);
       this.loading = false;
     });
   }
@@ -41,10 +41,7 @@ export class Elections implements OnInit {
   }
 
   get turnoutPercent(): number {
-    if (!this.activeElection || this.activeElection.totalVoters === 0) {
-      return 0;
-    }
-
+    if (!this.activeElection || this.activeElection.totalVoters === 0) return 0;
     return Math.round((this.activeElection.voted / this.activeElection.totalVoters) * 100);
   }
 
@@ -95,9 +92,8 @@ export class Elections implements OnInit {
       !this.currentElection.name ||
       !this.currentElection.startDate ||
       !this.currentElection.endDate
-    ) {
+    )
       return;
-    }
 
     if (this.isEditMode && this.currentElection.id) {
       this.svc.updateElection(this.currentElection as Election).subscribe(() => {
@@ -116,7 +112,6 @@ export class Elections implements OnInit {
         status: this.currentElection.status || 'upcoming',
         title: undefined,
       };
-
       this.svc.addElection(newElection).subscribe(() => {
         this.loadElections();
         this.closeModal();
@@ -131,10 +126,8 @@ export class Elections implements OnInit {
         title: 'An election is already active!',
         text: 'End the current election first.',
       });
-
       return;
     }
-
     this.svc.updateElection({ ...e, status: 'active' }).subscribe(() => this.loadElections());
   }
 
@@ -155,18 +148,21 @@ export class Elections implements OnInit {
     });
   }
 
+  // ── FIX: replaced hard delete with archive ──
   deleteElection(e: Election): void {
     Swal.fire({
-      title: 'Delete election?',
-      text: `Permanently delete "${e.name}"?`,
-      icon: 'warning',
+      title: e.archived ? 'Unarchive election?' : 'Archive election?',
+      text: e.archived
+        ? `Restore "${e.name}" to the active list?`
+        : `Archive "${e.name}"? It will be hidden but not permanently deleted.`,
+      icon: 'question',
       showCancelButton: true,
-      confirmButtonColor: '#7B1C2E',
-      confirmButtonText: 'Delete',
+      confirmButtonColor: e.archived ? '#22c55e' : '#64748b',
+      confirmButtonText: e.archived ? 'Unarchive' : 'Archive',
     }).then((r) => {
-      if (r.isConfirmed) {
-        this.svc.deleteElection(e.id).subscribe(() => this.loadElections());
-      }
+      if (!r.isConfirmed) return;
+      const obs = e.archived ? this.svc.unarchiveElection(e) : this.svc.archiveElection(e);
+      obs.subscribe(() => this.loadElections());
     });
   }
 

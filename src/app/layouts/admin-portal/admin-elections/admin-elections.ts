@@ -454,7 +454,7 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
     }).then((r) => {
       if (!r.isConfirmed) return;
       this.archivingId = e.id;
-      this.svc.archiveElection(e.id).subscribe({
+      this.svc.archiveElection(e).subscribe({
         next: () => {
           this.svc
             .addAuditLog({

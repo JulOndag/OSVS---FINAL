@@ -69,7 +69,7 @@ export class StudentBallot implements OnInit {
     }
 
     if (user) {
-      const studentId = user.studentId ?? user.id;
+      const studentId = (user as any).studentId ?? user.id;
       this.svc.getVoterByStudentId(studentId).subscribe((voters: Voter[]) => {
         this.voter = voters[0] ?? null;
       });
@@ -97,16 +97,13 @@ export class StudentBallot implements OnInit {
   loadCandidates(electionId: string): void {
     this.ballotLoading = true;
 
-    this.svc.getCandidates().subscribe((candidates: Candidate[]) => {
-      const filtered = candidates.filter(
-        (c) => c.status === 'approved' && c.electionId === electionId,
-      );
-
-      const list =
-        filtered.length > 0 ? filtered : candidates.filter((c) => c.status === 'approved');
+    // Uses getCandidatesByElection() — strict Firestore filter by electionId.
+    // No fallback to other elections — empty state shows if none match.
+    this.svc.getCandidatesByElection(electionId).subscribe((candidates: Candidate[]) => {
+      const approved = candidates.filter((c) => c.status === 'approved');
 
       const positionMap = new Map<string, Candidate[]>();
-      list.forEach((c) => {
+      approved.forEach((c) => {
         if (!positionMap.has(c.position)) positionMap.set(c.position, []);
         positionMap.get(c.position)!.push(c);
       });
@@ -148,28 +145,15 @@ export class StudentBallot implements OnInit {
     return this.answeredCount === this.totalPositions && this.totalPositions > 0;
   }
 
-  /**
-   * FIX: was missing — HTML uses *ngIf="voterMissing"
-   * True when voter record couldn't be found in Firestore.
-   * Shows a warning in the footer but still allows viewing the ballot.
-   */
   get voterMissing(): boolean {
     return !this.loading && !this.ballotLoading && !this.voter;
   }
 
-  /**
-   * FIX: was missing — HTML uses [disabled]="!canSubmit"
-   * All conditions required to actually submit the ballot:
-   *  - All positions answered
-   *  - An election is loaded
-   *  - Not currently submitting (double-submit guard)
-   *  - Voter record exists with a valid Firestore ID
-   */
   get canSubmit(): boolean {
     return (
       this.allAnswered &&
       !!this.selectedElection &&
-      !this.submitting &&
+      !this.submitting && // ── GUARD: disabled while submitting
       !!this.voter &&
       !!this.voter.id &&
       this.voter.id.trim() !== ''
@@ -219,21 +203,14 @@ export class StudentBallot implements OnInit {
   }
 
   submitBallot(): void {
-    // canSubmit already checks all conditions — this is a final safety net
-    if (!this.canSubmit) return;
+    if (!this.canSubmit) return; // ── GUARD: canSubmit already checks submitting
+    if (this.submitting) return; // ── GUARD: extra safety for double-click
 
-    // Double-submit guard: submitting flag is set immediately on first click.
-    // The HTML button is [disabled]="!canSubmit" which includes !submitting,
-    // so the button becomes unclickable the instant this runs.
-    if (this.submitting) return;
-
-    // Re-check hasVoted in case Firestore updated between page load and submit
     if (this.hasVoted) {
       Swal.fire({ icon: 'warning', title: 'You have already submitted your ballot.' });
       return;
     }
 
-    // Voter ID guard — without a valid ID the Firestore path is 1 segment → crash
     if (!this.voter || !this.voter.id || this.voter.id.trim() === '') {
       Swal.fire({
         icon: 'error',
@@ -243,10 +220,8 @@ export class StudentBallot implements OnInit {
       return;
     }
 
-    // Lock the button immediately — prevents any further clicks
     this.submitting = true;
 
-    // Strip abstains — only real votes increment candidate tallies
     const realVotes: Record<string, string> = {};
     for (const [pos, val] of Object.entries(this.votes)) {
       if (val !== ABSTAIN) realVotes[pos] = val;
@@ -265,7 +240,6 @@ export class StudentBallot implements OnInit {
         }, 2000);
       },
       error: (err) => {
-        // Always unlock on error so user can retry
         this.submitting = false;
         Swal.fire({
           icon: 'error',
