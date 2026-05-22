@@ -163,20 +163,48 @@ export class AdminElections implements OnInit, OnDestroy, AfterViewChecked {
   openEdit(e: Election): void {
     this.isEditMode = true;
     this.selectedElection = e;
-    const startDT = new Date(e.startDate);
-    const endDT = new Date(e.endDate);
+
+    const tryParseDate = (val: string): Date | null => {
+      if (!val) return null;
+      const d = new Date(val);
+      return isNaN(d.getTime()) ? null : d;
+    };
+
+    const pad = (n: number) => n.toString().padStart(2, '0');
+
+    // ── FIX: safely extract YYYY-MM-DD regardless of format ──
+    const toDateInput = (val: string): string => {
+      if (!val) return '';
+      // Already YYYY-MM-DD
+      if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+      // ISO string — split at T
+      if (val.includes('T')) return val.split('T')[0];
+      // Fallback — try parsing
+      const d = tryParseDate(val);
+      if (!d) return '';
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    };
+
+    const startDate = toDateInput(e.startDate);
+    const endDate = toDateInput(e.endDate);
+
+    const startDT = tryParseDate(e.startDate);
+    const endDT = tryParseDate(e.endDate);
+
+    const startTime = startDT ? `${pad(startDT.getHours())}:${pad(startDT.getMinutes())}` : '08:00';
+    const endTime = endDT ? `${pad(endDT.getHours())}:${pad(endDT.getMinutes())}` : '17:00';
+
     this.form = {
       name: e.name,
       description: e.description,
-      startDate: e.startDate.split('T')[0],
-      endDate: e.endDate.split('T')[0],
-      startTime: isNaN(startDT.getTime()) ? '08:00' : startDT.toTimeString().slice(0, 5),
-      endTime: isNaN(endDT.getTime()) ? '17:00' : endDT.toTimeString().slice(0, 5),
+      startDate,
+      endDate,
+      startTime,
+      endTime,
       totalPositions: e.totalPositions,
     };
     this.showModal = true;
   }
-
   closeModal(): void {
     if (this.saving) return; // don't close while saving
     this.showModal = false;

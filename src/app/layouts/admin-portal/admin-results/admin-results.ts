@@ -39,7 +39,11 @@ export class AdminResults implements OnInit, OnDestroy, AfterViewChecked {
   ngOnInit() {
     this.svc.getElections().subscribe((elections) => {
       this.completedElections = elections.filter(
-        (e) => e.status === 'completed' || e.phase === 'ended' || e.phase === 'certified',
+        (e) =>
+          !e.archived &&
+          (e.status === 'completed' ||
+            (e as any).phase === 'ended' ||
+            (e as any).phase === 'certified'),
       );
     });
   }
@@ -61,16 +65,13 @@ export class AdminResults implements OnInit, OnDestroy, AfterViewChecked {
     this.destroyAllCharts();
     this.resultsByPosition = [];
 
-    // ── Flaw 3 fix: strict electionId filter ──
     this.svc.getCandidates().subscribe((candidates) => {
       const filtered = candidates.filter((c) => (c as any).electionId === election.id);
-
       const map = new Map<string, Candidate[]>();
       for (const c of filtered) {
         if (!map.has(c.position)) map.set(c.position, []);
         map.get(c.position)!.push(c);
       }
-
       this.resultsByPosition = Array.from(map.entries()).map(([position, cands]) => {
         const sorted = [...cands].sort((a, b) => b.votes - a.votes);
         return {
@@ -79,7 +80,6 @@ export class AdminResults implements OnInit, OnDestroy, AfterViewChecked {
           total: sorted.reduce((s, c) => s + (c.votes || 0), 0),
         };
       });
-
       this.loadingResults = false;
       this.chartsNeedRender = true;
     });
@@ -118,7 +118,7 @@ export class AdminResults implements OnInit, OnDestroy, AfterViewChecked {
         },
         options: {
           responsive: false,
-          cutout: '62%',
+          cutout: '68%',
           plugins: {
             legend: { display: false },
             tooltip: {

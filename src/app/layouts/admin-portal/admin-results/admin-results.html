@@ -39,7 +39,6 @@
 
   <!-- ── Results view ───────────────────────────────────────── -->
   <div *ngIf="!loadingResults && selectedResultElection">
-    <!-- Election title -->
     <div class="results-election-title">
       <h2>{{ selectedResultElection.name }}</h2>
       <span class="results-ended"
@@ -47,7 +46,6 @@
       >
     </div>
 
-    <!-- Summary cards -->
     <div class="results-summary">
       <div class="summary-card">
         <div class="summary-icon">🗳️</div>
@@ -66,10 +64,8 @@
       </div>
     </div>
 
-    <!-- Per-position results -->
     <div class="results-grid" *ngIf="resultsByPosition.length > 0">
       <div class="result-position-card" *ngFor="let group of resultsByPosition; let i = index">
-        <!-- Position header -->
         <div class="position-header">
           <div class="position-title">{{ group.position }}</div>
           <div class="position-total">{{ group.total }} votes</div>
@@ -84,13 +80,10 @@
                 <span class="pie-center-pct">
                   {{ getPercent(getWinner(group).votes, group.total) }}%
                 </span>
-                <span class="pie-center-name">
-                  {{ getWinner(group).name.split(' ')[0] }}
-                </span>
+                <span class="pie-center-name">winner</span>
               </div>
             </div>
 
-            <!-- Pie legend -->
             <div class="pie-legend">
               <div class="pie-legend-item" *ngFor="let c of group.candidates; let j = index">
                 <span class="legend-dot" [style.background]="getColor(j)"></span>
@@ -137,9 +130,9 @@
                     [style.background]="getColor(j)"
                   ></div>
                 </div>
-                <span class="vote-count">
-                  {{ c.votes }} votes &middot; {{ getPercent(c.votes, group.total) }}%
-                </span>
+                <span class="vote-count"
+                  >{{ c.votes }} votes · {{ getPercent(c.votes, group.total) }}%</span
+                >
               </div>
             </div>
           </div>
@@ -147,7 +140,6 @@
       </div>
     </div>
 
-    <!-- No results yet -->
     <div class="empty-state" *ngIf="!loadingResults && resultsByPosition.length === 0">
       <div class="empty-icon">📭</div>
       <p>No results yet for this election</p>

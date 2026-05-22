@@ -97,7 +97,7 @@ export class StudentElections implements OnInit, OnDestroy {
     return election.status === 'active' && !this.votedElectionIds.has(election.id);
   }
   hasVotedIn(election: Election): boolean {
-    return election.status === 'active' && this.votedElectionIds.has(election.id);
+    return this.votedElectionIds.has(election.id);
   }
   isCertified(election: Election): boolean {
     return election.auditStatus === 'clean';

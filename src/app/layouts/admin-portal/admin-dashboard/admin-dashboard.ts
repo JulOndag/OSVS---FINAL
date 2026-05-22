@@ -110,9 +110,9 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
           .map((el) => {
             const end = new Date(el.endDate);
             if (isNaN(end.getTime())) return el;
-            if (el.status !== 'completed' && now > end && el.auditStatus !== 'clean') {
+            if (el.status !== 'completed' && now > end) {
               this.svc.updateElection({ ...el, status: 'completed' }).subscribe();
-              return { ...el, status: 'completed' };
+              return { ...el, status: 'completed' as const };
             }
             return el;
           });
@@ -155,6 +155,7 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       }),
     );
 
+    // ── Auto-end elections every minute ──────────────────────────
     this.autoEndInterval = setInterval(() => {
       const now = new Date();
       this.elections
@@ -187,6 +188,8 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       setTimeout(() => this.renderPieCharts(), 50);
     }
   }
+
+  // ── Results ───────────────────────────────────────────────────
 
   loadResults(election: Election): void {
     this.selectedResultElection = election;
@@ -231,14 +234,13 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
         existing.destroy();
         this.charts.delete(canvasId);
       }
-      const labels = group.candidates.map((c) => c.name);
       const data = group.candidates.map((c) => c.votes || 0);
       const colors = group.candidates.map((_, j) => this.pieColors[j % this.pieColors.length]);
       const hasVotes = data.some((v) => v > 0);
       const chart = new Chart(canvas, {
         type: 'doughnut',
         data: {
-          labels,
+          labels: group.candidates.map((c) => c.name),
           datasets: [
             {
               data: hasVotes ? data : group.candidates.map(() => 1),
@@ -276,6 +278,8 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
     this.charts.clear();
   }
 
+  // ── Applications ──────────────────────────────────────────────
+
   approveApplication(app: Application) {
     if (this.approvingId === app.id) return;
     Swal.fire({
@@ -288,16 +292,29 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
     }).then((r) => {
       if (!r.isConfirmed) return;
       this.approvingId = app.id;
+
       this.svc.updateApplication({ ...app, status: 'approved' }).subscribe({
         next: () => {
-          // ── FIX: use addCandidateFromApplication which checks electionId
-          //    so candidates never carry over to a different election
           this.svc
             .addCandidateFromApplication(app, {
               organization: (app as any).organization || '',
             })
             .subscribe({
               next: () => {
+                // ── FIX: add position to election.positions[] ─────────
+                const election = this.elections.find((e) => e.id === app.electionId);
+                if (election) {
+                  const existing = election.positions ?? [];
+                  if (!existing.includes(app.position)) {
+                    this.svc
+                      .updateElection({
+                        ...election,
+                        positions: [...existing, app.position],
+                      })
+                      .subscribe();
+                  }
+                }
+
                 this.svc
                   .addNotification({
                     role: 'student',
@@ -309,6 +326,7 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
                     seen: false,
                   })
                   .subscribe();
+
                 this.svc
                   .addAuditLog({
                     action: 'CANDIDATE_APPROVED',
@@ -318,10 +336,12 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
                     createdAt: new Date().toISOString(),
                   })
                   .subscribe();
+
                 this.approvingId = null;
                 Swal.fire({
                   icon: 'success',
                   title: 'Candidate Approved!',
+                  text: `${app.name} is now on the ballot.`,
                   timer: 1000,
                   showConfirmButton: false,
                 });
@@ -387,6 +407,8 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
     });
   }
 
+  // ── Getters ───────────────────────────────────────────────────
+
   get activeElection() {
     return this.elections.find((e) => e.status === 'active') || null;
   }
@@ -407,6 +429,8 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
     return group.candidates[0]?.id === c.id && c.votes > 0;
   }
 
+  // ── Election modal ────────────────────────────────────────────
+
   openCreate() {
     this.isEditMode = false;
     this.form = {
@@ -421,23 +445,51 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
     this.showModal = true;
   }
 
-  openEdit(e: Election) {
+  openEdit(e: Election): void {
     this.isEditMode = true;
     this.selectedElection = e;
-    const startDT = new Date(e.startDate);
-    const endDT = new Date(e.endDate);
+
+    const tryParseDate = (val: string): Date | null => {
+      if (!val) return null;
+      const d = new Date(val);
+      return isNaN(d.getTime()) ? null : d;
+    };
+
+    const pad = (n: number) => n.toString().padStart(2, '0');
+
+    // ── FIX: safely extract YYYY-MM-DD regardless of format ──
+    const toDateInput = (val: string): string => {
+      if (!val) return '';
+      // Already YYYY-MM-DD
+      if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+      // ISO string — split at T
+      if (val.includes('T')) return val.split('T')[0];
+      // Fallback — try parsing
+      const d = tryParseDate(val);
+      if (!d) return '';
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    };
+
+    const startDate = toDateInput(e.startDate);
+    const endDate = toDateInput(e.endDate);
+
+    const startDT = tryParseDate(e.startDate);
+    const endDT = tryParseDate(e.endDate);
+
+    const startTime = startDT ? `${pad(startDT.getHours())}:${pad(startDT.getMinutes())}` : '08:00';
+    const endTime = endDT ? `${pad(endDT.getHours())}:${pad(endDT.getMinutes())}` : '17:00';
+
     this.form = {
       name: e.name,
       description: e.description,
-      startDate: e.startDate.split('T')[0],
-      endDate: e.endDate.split('T')[0],
-      startTime: isNaN(startDT.getTime()) ? '08:00' : startDT.toTimeString().slice(0, 5),
-      endTime: isNaN(endDT.getTime()) ? '17:00' : endDT.toTimeString().slice(0, 5),
+      startDate,
+      endDate,
+      startTime,
+      endTime,
       totalPositions: e.totalPositions,
     };
     this.showModal = true;
   }
-
   closeModal() {
     if (this.saving) return;
     this.showModal = false;
@@ -449,7 +501,7 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       Swal.fire({
         icon: 'warning',
         title: 'Missing fields',
-        text: 'Name, start date and end date are required.',
+        text: 'Name, start and end date are required.',
       });
       return;
     }
@@ -459,24 +511,15 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
     const now = new Date();
 
     if (isNaN(start.getTime()) || isNaN(end.getTime())) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Invalid dates',
-        text: 'Please enter valid dates and times.',
-      });
+      Swal.fire({ icon: 'warning', title: 'Invalid dates' });
       return;
     }
-
     if (end <= start) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Invalid date range',
-        text: 'End date/time must be after start.',
-      });
+      Swal.fire({ icon: 'warning', title: 'End must be after start' });
       return;
     }
 
-    // ── FIX: block duplicate name + same start date ──────────────
+    // ── Duplicate check ───────────────────────────────────────
     const nameLower = this.form.name.trim().toLowerCase();
     const startIso = start.toISOString();
     const isDuplicate = this.elections.some((e) => {
@@ -487,29 +530,24 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       Swal.fire({
         icon: 'warning',
         title: 'Duplicate Election',
-        text: `An election named "${this.form.name.trim()}" with the same start date already exists.`,
+        text: `"${this.form.name.trim()}" with same start date already exists.`,
       });
       return;
     }
 
-    // ── FIX: block ANY overlapping date range across ALL elections ──
-    // Two elections overlap when: newStart < existingEnd AND newEnd > existingStart
-    // Completed elections are excluded since they are already done.
-    const overlappingElection = this.elections.find((e) => {
+    // ── Overlap check ─────────────────────────────────────────
+    const overlap = this.elections.find((e) => {
       if (this.isEditMode && e.id === (this.selectedElection as Election).id) return false;
       if (e.status === 'completed') return false;
       const eStart = new Date(e.startDate).getTime();
       const eEnd = new Date(e.endDate).getTime();
       return start.getTime() < eEnd && end.getTime() > eStart;
     });
-    if (overlappingElection) {
+    if (overlap) {
       Swal.fire({
         icon: 'warning',
         title: 'Date Overlap',
-        html: `The selected dates overlap with <b>"${overlappingElection.name}"</b>
-               <br><small>(${new Date(overlappingElection.startDate).toLocaleDateString()} –
-               ${new Date(overlappingElection.endDate).toLocaleDateString()})</small>
-               <br><br>Please choose different dates.`,
+        html: `Dates overlap with <b>"${overlap.name}"</b>. Please choose different dates.`,
       });
       return;
     }
@@ -518,11 +556,7 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       now < start ? 'upcoming' : now <= end ? 'active' : 'completed';
 
     if (!this.isEditMode && computedStatus === 'active' && this.activeElection) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'An election is already active!',
-        text: `"${this.activeElection.name}" is currently running.`,
-      });
+      Swal.fire({ icon: 'warning', title: 'An election is already active!' });
       return;
     }
 
@@ -530,7 +564,7 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
 
     if (this.isEditMode) {
       const existing = this.selectedElection as Election;
-      const preservedStatus: 'upcoming' | 'active' | 'completed' =
+      const preservedStatus =
         existing.status === 'active' && now <= end ? 'active' : computedStatus;
       this.svc
         .updateElection({
@@ -576,6 +610,7 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
           auditStatus: 'pending',
           createdBy: 'admin',
           createdAt: new Date().toISOString(),
+          positions: [],
         } as any)
         .subscribe({
           next: () => {
@@ -609,13 +644,13 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       Swal.fire({
         icon: 'warning',
         title: 'An election is already active!',
-        text: `"${this.activeElection.name}" is currently running.`,
+        text: `"${this.activeElection.name}" is running.`,
       });
       return;
     }
     Swal.fire({
       title: 'Start Election?',
-      text: `"${e.name}" will go live immediately.`,
+      text: `"${e.name}" will go live.`,
       icon: 'question',
       showCancelButton: true,
       confirmButtonColor: '#22c55e',
@@ -629,7 +664,7 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
             .addAuditLog({
               action: 'ELECTION_STARTED',
               performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
-              details: `Started election "${e.name}"`,
+              details: `Started "${e.name}"`,
               targetId: e.id,
               createdAt: new Date().toISOString(),
             })
@@ -667,7 +702,7 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
             .addAuditLog({
               action: 'ELECTION_ENDED',
               performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
-              details: `Ended election "${e.name}"`,
+              details: `Ended "${e.name}"`,
               targetId: e.id,
               createdAt: new Date().toISOString(),
             })
@@ -689,10 +724,9 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
 
   archive(e: Election) {
     if (this.archivingId === e.id) return;
-    const isActive = e.status === 'active';
     Swal.fire({
-      title: isActive ? '⚠️ Archive Active Election?' : 'Archive Election?',
-      text: isActive ? `"${e.name}" is currently LIVE.` : `Archive "${e.name}"?`,
+      title: 'Archive Election?',
+      text: `Archive "${e.name}"? Data is preserved.`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#f59e0b',
@@ -706,7 +740,7 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
             .addAuditLog({
               action: 'ELECTION_ARCHIVED',
               performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
-              details: `Archived election "${e.name}"`,
+              details: `Archived "${e.name}"`,
               targetId: e.id,
               createdAt: new Date().toISOString(),
             })
@@ -719,6 +753,8 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       });
     });
   }
+
+  // ── Account modal ─────────────────────────────────────────────
 
   openAccountModal() {
     this.showAccountModal = true;
@@ -769,6 +805,8 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       else Swal.fire({ icon: 'error', title: 'Failed to create account. Try again.' });
     }
   }
+
+  // ── Audit ─────────────────────────────────────────────────────
 
   openAudit(e: Election) {
     this.auditElection = e;
@@ -850,7 +888,7 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
               status: 'error',
               detail: `${outside} vote(s) outside election period!`,
             },
-      ];
+      ] as AuditCheck[];
       this.auditLoading = false;
     });
   }
@@ -876,7 +914,7 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
             .addAuditLog({
               action: 'ELECTION_CERTIFIED',
               performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
-              details: `Certified election "${this.auditElection!.name}"`,
+              details: `Certified "${this.auditElection!.name}"`,
               targetId: this.auditElection!.id,
               createdAt: new Date().toISOString(),
             })
@@ -912,7 +950,7 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
             .addAuditLog({
               action: 'ELECTION_FLAGGED',
               performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
-              details: `Flagged election "${this.auditElection!.name}". Reason: ${this.auditNote}`,
+              details: `Flagged "${this.auditElection!.name}". Reason: ${this.auditNote}`,
               targetId: this.auditElection!.id,
               createdAt: new Date().toISOString(),
             })
@@ -950,6 +988,8 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       })
       .subscribe();
   }
+
+  // ── Helpers ───────────────────────────────────────────────────
 
   statusClass(s: string) {
     return s === 'active'

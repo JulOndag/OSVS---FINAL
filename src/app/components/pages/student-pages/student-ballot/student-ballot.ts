@@ -1,7 +1,13 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ElectionService, Election, Voter, Candidate } from '../../../../services/election';
+import {
+  ElectionService,
+  Election,
+  Voter,
+  Candidate,
+  VoteRecord,
+} from '../../../../services/election';
 import { AuthService } from '../../../../services/auth';
 import { FormsModule } from '@angular/forms';
 import Swal from 'sweetalert2';
@@ -26,7 +32,6 @@ const POSITION_ORDER = [
   '1st Year Rep',
   '2nd Year Rep',
   '3rd Year Rep',
-  '4th Year Rep',
   'Sergeant-at-Arms',
 ];
 
@@ -50,6 +55,8 @@ export class StudentBallot implements OnInit {
   ballotLoading = false;
   submitting = false;
 
+  private hasVotedInThisElection = false;
+
   readonly ABSTAIN = ABSTAIN;
 
   constructor(
@@ -70,8 +77,14 @@ export class StudentBallot implements OnInit {
 
     if (user) {
       const studentId = (user as any).studentId ?? user.id;
+
       this.svc.getVoterByStudentId(studentId).subscribe((voters: Voter[]) => {
         this.voter = voters[0] ?? null;
+      });
+
+      // ── FIX: check per-election, not global hasVoted ──────────
+      this.svc.getVoteRecordByStudentId(studentId).subscribe((records: VoteRecord[]) => {
+        this.hasVotedInThisElection = records.some((r) => r.electionId === electionId);
       });
     }
 
@@ -97,8 +110,6 @@ export class StudentBallot implements OnInit {
   loadCandidates(electionId: string): void {
     this.ballotLoading = true;
 
-    // Uses getCandidatesByElection() — strict Firestore filter by electionId.
-    // No fallback to other elections — empty state shows if none match.
     this.svc.getCandidatesByElection(electionId).subscribe((candidates: Candidate[]) => {
       const approved = candidates.filter((c) => c.status === 'approved');
 
@@ -108,16 +119,26 @@ export class StudentBallot implements OnInit {
         positionMap.get(c.position)!.push(c);
       });
 
-      this.positions = Array.from(positionMap.entries())
-        .sort(([a], [b]) => {
-          const ai = POSITION_ORDER.indexOf(a);
-          const bi = POSITION_ORDER.indexOf(b);
-          if (ai === -1 && bi === -1) return a.localeCompare(b);
-          if (ai === -1) return 1;
-          if (bi === -1) return -1;
-          return ai - bi;
-        })
-        .map(([name, cands]) => ({ name, candidates: cands }));
+      // ── FIX: respect election.positions order if set ──────────
+      const electionPositions = this.selectedElection?.positions ?? [];
+
+      if (electionPositions.length > 0) {
+        this.positions = electionPositions
+          .filter((p) => positionMap.has(p))
+          .map((name) => ({ name, candidates: positionMap.get(name)! }));
+      } else {
+        // Fallback: sort by POSITION_ORDER
+        this.positions = Array.from(positionMap.entries())
+          .sort(([a], [b]) => {
+            const ai = POSITION_ORDER.indexOf(a);
+            const bi = POSITION_ORDER.indexOf(b);
+            if (ai === -1 && bi === -1) return a.localeCompare(b);
+            if (ai === -1) return 1;
+            if (bi === -1) return -1;
+            return ai - bi;
+          })
+          .map(([name, cands]) => ({ name, candidates: cands }));
+      }
 
       this.ballotLoading = false;
     });
@@ -126,7 +147,7 @@ export class StudentBallot implements OnInit {
   // ── Getters ───────────────────────────────────────────────────
 
   get hasVoted(): boolean {
-    return this.voter?.hasVoted ?? false;
+    return this.hasVotedInThisElection;
   }
 
   get totalPositions(): number {
@@ -153,7 +174,7 @@ export class StudentBallot implements OnInit {
     return (
       this.allAnswered &&
       !!this.selectedElection &&
-      !this.submitting && // ── GUARD: disabled while submitting
+      !this.submitting &&
       !!this.voter &&
       !!this.voter.id &&
       this.voter.id.trim() !== ''
@@ -203,11 +224,14 @@ export class StudentBallot implements OnInit {
   }
 
   submitBallot(): void {
-    if (!this.canSubmit) return; // ── GUARD: canSubmit already checks submitting
-    if (this.submitting) return; // ── GUARD: extra safety for double-click
+    if (!this.canSubmit) return;
+    if (this.submitting) return;
 
     if (this.hasVoted) {
-      Swal.fire({ icon: 'warning', title: 'You have already submitted your ballot.' });
+      Swal.fire({
+        icon: 'warning',
+        title: 'You have already submitted your ballot for this election.',
+      });
       return;
     }
 
@@ -232,7 +256,7 @@ export class StudentBallot implements OnInit {
     this.svc.castVote(this.voter, this.selectedElection!, realVotes, candidateList).subscribe({
       next: () => {
         this.submitting = false;
-        if (this.voter) this.voter = { ...this.voter, hasVoted: true };
+        this.hasVotedInThisElection = true;
         this.buildSummary();
         this.view = 'success';
         setTimeout(() => {

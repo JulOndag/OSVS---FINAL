@@ -51,13 +51,11 @@ export class Elections implements OnInit {
 
   getStatusLabel(status: string): string {
     return (
-      (
-        {
-          upcoming: 'Upcoming',
-          active: 'Active',
-          completed: 'Completed',
-        } as Record<string, string>
-      )[status] ?? status
+      ({
+        upcoming: 'Upcoming',
+        active: 'Active',
+        completed: 'Completed',
+      } as Record<string, string>)[status] ?? status
     );
   }
 
@@ -88,12 +86,7 @@ export class Elections implements OnInit {
   }
 
   saveElection(): void {
-    if (
-      !this.currentElection.name ||
-      !this.currentElection.startDate ||
-      !this.currentElection.endDate
-    )
-      return;
+    if (!this.currentElection.name || !this.currentElection.startDate || !this.currentElection.endDate) return;
 
     if (this.isEditMode && this.currentElection.id) {
       this.svc.updateElection(this.currentElection as Election).subscribe(() => {
@@ -121,11 +114,7 @@ export class Elections implements OnInit {
 
   startElection(e: Election): void {
     if (this.activeElection) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'An election is already active!',
-        text: 'End the current election first.',
-      });
+      Swal.fire({ icon: 'warning', title: 'An election is already active!', text: 'End the current election first.' });
       return;
     }
     this.svc.updateElection({ ...e, status: 'active' }).subscribe(() => this.loadElections());
@@ -141,9 +130,7 @@ export class Elections implements OnInit {
       confirmButtonText: 'End Election',
     }).then((r) => {
       if (r.isConfirmed) {
-        this.svc
-          .updateElection({ ...e, status: 'completed' })
-          .subscribe(() => this.loadElections());
+        this.svc.updateElection({ ...e, status: 'completed' }).subscribe(() => this.loadElections());
       }
     });
   }

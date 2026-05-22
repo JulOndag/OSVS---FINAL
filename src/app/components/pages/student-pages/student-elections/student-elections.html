@@ -46,10 +46,8 @@
           {{ getStatusLabel(election.status) }}
         </span>
 
-        <!-- ── CERTIFIED badge — only when admin has signed off ── -->
-        <span class="certified-badge" *ngIf="isCertified(election)"> ✅ Official </span>
+        <span class="certified-badge" *ngIf="isCertified(election)">✅ Official</span>
 
-        <!-- "Voted" chip shown on active elections where student already voted -->
         <span class="voted-chip" *ngIf="hasVotedIn(election)">
           <svg
             width="11"
@@ -71,6 +69,7 @@
         <p class="election-desc" *ngIf="election.description">{{ election.description }}</p>
 
         <div class="election-meta">
+          <!-- ── DATE FIX: pipe ISO string into readable format ── -->
           <div class="meta-row">
             <svg
               width="13"
@@ -85,7 +84,8 @@
               <line x1="8" y1="2" x2="8" y2="6" />
               <line x1="3" y1="10" x2="21" y2="10" />
             </svg>
-            {{ election.startDate }} — {{ election.endDate }}
+            {{ election.startDate | date: 'MMM d, y · h:mm a' }} —
+            {{ election.endDate | date: 'MMM d, y · h:mm a' }}
           </div>
           <div class="meta-row">
             <svg
@@ -186,8 +186,7 @@
           Not Yet Open
         </button>
 
-        <!-- COMPLETED → always show "Election Closed" + "View My Votes" -->
-        <!-- ── Plus "View Official Results" ONLY when certified ── -->
+        <!-- COMPLETED -->
         <div class="completed-actions" *ngIf="election.status === 'completed'">
           <button class="btn-completed" disabled>
             <svg
@@ -218,7 +217,7 @@
             View My Votes
           </button>
 
-          <!-- ── Only shows after admin certifies ── -->
+          <!-- Only shows after admin certifies -->
           <button class="btn-results" *ngIf="isCertified(election)" (click)="openHistory(election)">
             <svg
               width="14"
