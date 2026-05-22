@@ -1,97 +1,45 @@
-.help-page {
-  padding: 24px;
-  max-width: 720px;
-}
-
-.page-header {
-  margin-bottom: 28px;
-  h1 {
-    font-size: 22px;
-    font-weight: 700;
-    color: #1e293b;
-  }
-  .page-sub {
-    font-size: 13px;
-    color: #64748b;
-    margin-top: 4px;
-  }
-}
-
-.faq-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 28px;
-}
-
-.faq-item {
-  background: #fff;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 10px;
-  overflow: hidden;
-  transition: border-color 0.15s;
-
-  &.open {
-    border-color: rgba(22, 163, 74, 0.35);
-  }
-}
-
-.faq-question {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 18px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-  color: #1e293b;
-
-  &:hover {
-    background: #f8fafb;
-  }
-
-  .chevron {
-    flex-shrink: 0;
-    transition: transform 0.2s;
-    .faq-item.open & {
-      transform: rotate(180deg);
-    }
-  }
-}
-
-.faq-answer {
-  padding: 0 18px 16px;
-  font-size: 13.5px;
-  color: #475569;
-  line-height: 1.6;
-  border-top: 1px solid rgba(0, 0, 0, 0.06);
-  padding-top: 12px;
-}
-
-.contact-card {
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  border-radius: 12px;
-  padding: 22px;
-
-  h3 {
-    font-size: 15px;
-    font-weight: 700;
-    color: #15803d;
-    margin-bottom: 6px;
-  }
-  p {
-    font-size: 13px;
-    color: #166534;
-    margin-bottom: 14px;
-  }
-}
-
 .contact-info {
   display: flex;
-  gap: 20px;
+  align-items: center;
+  justify-content: center;
   flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.contact-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: 9px;
   font-size: 13px;
-  font-weight: 600;
-  color: #16a34a;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.15s;
+
+  &.contact-email {
+    background: rgba(0, 212, 170, 0.12);
+    color: $teal;
+    border: 1px solid rgba(0, 212, 170, 0.25);
+    svg {
+      stroke: $teal;
+    }
+    &:hover {
+      background: rgba(0, 212, 170, 0.22);
+      box-shadow: 0 0 0 3px rgba(0, 212, 170, 0.1);
+    }
+  }
+
+  &.contact-location {
+    background: rgba(59, 130, 246, 0.12);
+    color: #93c5fd;
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    svg {
+      stroke: #93c5fd;
+    }
+    &:hover {
+      background: rgba(59, 130, 246, 0.22);
+    }
+  }
 }

@@ -1,145 +1,142 @@
-$navy: #0f172a;
-$navy-mid: #1e293b;
-$navy-light: #334155;
-$gold: #f59e0b;
-$slate: #94a3b8;
-$white: #f8fafc;
-$danger: #ef4444;
-$success: #22c55e;
-$info: #3b82f6;
+$bg: #0f172a;
+$surface: #1e293b;
+// ═══════════════════════════════════════════════════
+// Theme E — Steel Teal · Admin Notifications
+// ═══════════════════════════════════════════════════
+$bg-base: #0a1628;
+$bg-surface: #0d1f2d;
+$bg-raised: #0f2535;
+$bg-hover: #132c3e;
+$border: rgba(0, 212, 170, 0.1);
+$border-s: rgba(255, 255, 255, 0.06);
+$teal: #00d4aa;
+$teal-dk: #00b891;
+$text: #cdd9e5;
+$text-dim: rgba(205, 217, 229, 0.5);
+$text-sub: rgba(205, 217, 229, 0.3);
+$amber: #f59e0b;
+$blue: #3b82f6;
+$purple: #8b5cf6;
+$red: #ef4444;
 
 .admin-notifications {
+  padding: 22px 26px;
+  background: $bg-base;
+  min-height: 100%;
+  font-family: 'Inter', 'Segoe UI', sans-serif;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  padding: 2rem;
-  font-family: 'DM Sans', 'Segoe UI', sans-serif;
-  background: #f1f5f9;
-  min-height: 100%;
+  gap: 18px;
 }
 
-// -- Header
 .page-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   flex-wrap: wrap;
-  gap: 1rem;
-
+  gap: 14px;
   .page-title {
-    font-size: 1.75rem;
-    font-weight: 700;
-    color: $navy;
-    margin: 0;
-    letter-spacing: -0.5px;
+    font-size: 20px;
+    font-weight: 800;
+    color: $text;
+    margin: 0 0 3px;
   }
-
   .page-subtitle {
-    margin: 0.25rem 0 0;
-    font-size: 0.875rem;
-    color: $slate;
-  }
-
-  .btn-mark-all {
-    padding: 0.45rem 1rem;
-    background: #fff;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 8px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: $navy;
-    cursor: pointer;
-    transition: background 0.2s;
-
-    &:hover:not(:disabled) {
-      background: #f1f5f9;
-    }
-    &:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
+    font-size: 11px;
+    color: $text-dim;
+    margin: 0;
   }
 }
 
-// -- Tabs
+.btn-mark-all {
+  padding: 8px 16px;
+  background: rgba(0, 212, 170, 0.1);
+  color: $teal;
+  border: 1px solid $border;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s;
+  &:hover:not(:disabled) {
+    background: rgba(0, 212, 170, 0.18);
+  }
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
 .filter-tabs {
   display: flex;
-  gap: 0.4rem;
+  gap: 6px;
   flex-wrap: wrap;
-
-  .tab-btn {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.45rem 0.9rem;
-    border-radius: 9999px;
-    border: 1.5px solid #e2e8f0;
-    background: #fff;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: $navy-light;
-    cursor: pointer;
-    transition: all 0.15s;
-
-    &:hover {
-      border-color: $navy;
-      color: $navy;
-    }
-
-    &.active {
-      background: $navy;
-      border-color: $navy;
-      color: #fff;
-
-      .tab-count {
-        background: rgba(255, 255, 255, 0.2);
-        color: #fff;
-      }
-    }
-
-    .tab-count {
-      background: #fee2e2;
-      color: $danger;
-      font-size: 0.68rem;
-      font-weight: 700;
-      padding: 0.1rem 0.45rem;
-      border-radius: 9999px;
-    }
+}
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: $bg-surface;
+  border: 1px solid $border-s;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: $text-dim;
+  cursor: pointer;
+  transition: all 0.15s;
+  &:hover {
+    background: $bg-raised;
+    color: $text;
+  }
+  &.active {
+    background: rgba(0, 212, 170, 0.1);
+    color: $teal;
+    border-color: $border;
+    font-weight: 700;
+  }
+}
+.tab-count {
+  background: rgba(255, 255, 255, 0.1);
+  color: $text;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  .active & {
+    background: rgba(0, 212, 170, 0.18);
+    color: $teal;
   }
 }
 
-// -- Notification Cards
-.notifications-list {
+.notif-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 8px;
 }
 
 .notif-card {
-  background: #fff;
+  background: $bg-surface;
+  border: 1px solid $border-s;
   border-radius: 12px;
-  padding: 1.1rem 1.25rem;
+  padding: 14px 18px;
   display: flex;
   align-items: flex-start;
-  gap: 1rem;
-  border: 1.5px solid #e2e8f0;
-  cursor: pointer;
+  gap: 12px;
   transition:
-    box-shadow 0.2s,
-    border-color 0.2s;
-
-  &:hover {
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-    border-color: #cbd5e1;
-  }
-
+    background 0.12s,
+    border-color 0.12s;
   &.unread {
-    border-left: 3px solid $gold;
-    background: #fffdf5;
+    border-left: 3px solid $teal;
+    background: rgba(0, 212, 170, 0.04);
+  }
+  &:hover {
+    background: $bg-raised;
   }
 }
 
-.notif-icon {
+.notif-icon-wrap {
   width: 40px;
   height: 40px;
   border-radius: 10px;
@@ -147,151 +144,83 @@ $info: #3b82f6;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-
-  svg {
-    width: 18px;
-    height: 18px;
+  &.type-application {
+    background: rgba(59, 130, 246, 0.12);
+    svg {
+      stroke: $blue;
+    }
   }
-
-  &.icon-candidates {
-    background: #ede9fe;
-    color: #7c3aed;
+  &.type-election {
+    background: rgba(0, 212, 170, 0.12);
+    svg {
+      stroke: $teal;
+    }
   }
-  &.icon-results {
-    background: #dbeafe;
-    color: $info;
+  &.type-alert {
+    background: rgba(245, 158, 11, 0.12);
+    svg {
+      stroke: $amber;
+    }
   }
-  &.icon-timeline {
-    background: #fef3c7;
-    color: $gold;
-  }
-  &.icon-rules {
-    background: #fee2e2;
-    color: $danger;
-  }
-  &.icon-system {
-    background: #f1f5f9;
-    color: $slate;
+  &.type-system {
+    background: rgba(139, 92, 246, 0.12);
+    svg {
+      stroke: $purple;
+    }
   }
 }
 
 .notif-body {
   flex: 1;
   min-width: 0;
-
-  .notif-top {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.3rem;
-
-    .notif-title {
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: $navy;
-    }
-
-    .unread-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: $gold;
-      flex-shrink: 0;
-    }
-  }
-
-  .notif-message {
-    margin: 0 0 0.5rem;
-    font-size: 0.825rem;
-    color: $navy-light;
-    line-height: 1.5;
-  }
-
-  .notif-meta {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    flex-wrap: wrap;
-
-    .notif-sender,
-    .notif-time {
-      font-size: 0.75rem;
-      color: $slate;
-    }
-
-    .meta-sep {
-      color: $slate;
-      font-size: 0.75rem;
-    }
-
-    .action-required-badge {
-      font-size: 0.7rem;
-      font-weight: 700;
-      background: #fef3c7;
-      color: #92400e;
-      padding: 0.1rem 0.5rem;
-      border-radius: 9999px;
-    }
-  }
 }
-
-.notif-actions {
-  display: flex;
-  gap: 0.4rem;
-  align-items: center;
+.notif-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: $text;
+  margin-bottom: 3px;
+}
+.notif-message {
+  font-size: 12px;
+  color: $text-dim;
+  line-height: 1.5;
+  margin-bottom: 5px;
+}
+.notif-time {
+  font-size: 10px;
+  color: $text-sub;
+}
+.notif-unread-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: $teal;
   flex-shrink: 0;
-
-  .btn-approve-sm {
-    padding: 0.3rem 0.7rem;
-    background: #dcfce7;
-    color: #166534;
-    border: none;
-    border-radius: 7px;
-    font-size: 0.78rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.2s;
-
-    &:hover {
-      background: #bbf7d0;
-    }
-  }
-
-  .btn-reject-sm {
-    padding: 0.3rem 0.7rem;
-    background: #fee2e2;
-    color: #991b1b;
-    border: none;
-    border-radius: 7px;
-    font-size: 0.78rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.2s;
-
-    &:hover {
-      background: #fecaca;
-    }
-  }
+  margin-top: 5px;
 }
 
-// -- Empty
 .empty-notifs {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
-  padding: 3rem;
-  background: #fff;
-  border-radius: 12px;
-  border: 1.5px solid #e2e8f0;
-  color: $slate;
-
-  svg {
-    width: 48px;
-    height: 48px;
-  }
+  justify-content: center;
+  padding: 60px 20px;
+  gap: 7px;
+  text-align: center;
   p {
+    font-size: 15px;
+    font-weight: 700;
+    color: $text;
     margin: 0;
-    font-size: 0.9rem;
+  }
+  span {
+    font-size: 12px;
+    color: $text-dim;
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-notifications {
+    padding: 14px;
   }
 }

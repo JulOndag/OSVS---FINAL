@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit, OnDestroy, PLATFORM_ID, HostListener } from '@angular/core';
+import {
+  Component,
+  inject,
+  OnInit,
+  OnDestroy,
+  PLATFORM_ID,
+  HostListener,
+  ViewEncapsulation,
+} from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterModule } from '@angular/router';
 import { AuthService, User } from '../../services/auth';
 import { ElectionService } from '../../services/election';
@@ -13,6 +21,7 @@ import { StudentNotificationService } from '../../services/student-notif';
   imports: [CommonModule, RouterModule, RouterLink, RouterLinkActive],
   templateUrl: './main-layout.html',
   styleUrls: ['./main-layout.scss'],
+  encapsulation: ViewEncapsulation.None,
   host: { style: 'display: block; width: 100%; height: 100vh;' },
 })
 export class MainLayout implements OnInit, OnDestroy {
@@ -57,11 +66,9 @@ export class MainLayout implements OnInit, OnDestroy {
 
   /** Subscribe to Firestore notifications filtered by role=elecom and count unseen ones */
   loadElecomUnseenCount(): void {
-    this.elecomNotifSub = this.electionSvc
-      .getNotifications('elecom')
-      .subscribe((notifs: any[]) => {
-        this.unseenCount = notifs.filter((n) => !n.seen).length;
-      });
+    this.elecomNotifSub = this.electionSvc.getNotifications('elecom').subscribe((notifs: any[]) => {
+      this.unseenCount = notifs.filter((n) => !n.seen).length;
+    });
   }
 
   loadUser(): void {

@@ -1,8 +1,8 @@
 .layout {
   display: flex;
   height: 100vh;
-  font-family: 'Segoe UI', sans-serif;
-  background: #cacbcc8f;
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  background: #0b1623;
 }
 
 .main-content {
@@ -10,5 +10,5 @@
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  background: #f1f5f9;
+  background: #0b1623;
 }
