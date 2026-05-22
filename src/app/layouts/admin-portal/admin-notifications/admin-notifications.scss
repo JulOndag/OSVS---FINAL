@@ -1,8 +1,4 @@
-$bg: #0f172a;
-$surface: #1e293b;
-// ═══════════════════════════════════════════════════
-// Theme E — Steel Teal · Admin Notifications
-// ═══════════════════════════════════════════════════
+// ── Tokens ────────────────────────────────────────────────────
 $bg-base: #0a1628;
 $bg-surface: #0d1f2d;
 $bg-raised: #0f2535;
@@ -19,33 +15,48 @@ $blue: #3b82f6;
 $purple: #8b5cf6;
 $red: #ef4444;
 
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// ── Page shell ────────────────────────────────────────────────
 .admin-notifications {
   padding: 22px 26px;
   background: $bg-base;
   min-height: 100%;
-  font-family: 'Inter', 'Segoe UI', sans-serif;
+  font-family: 'Segoe UI', system-ui, sans-serif;
   display: flex;
   flex-direction: column;
   gap: 18px;
+  animation: fadeIn 0.25s ease;
 }
 
+// ── Header ────────────────────────────────────────────────────
 .page-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   flex-wrap: wrap;
   gap: 14px;
-  .page-title {
-    font-size: 20px;
-    font-weight: 800;
-    color: $text;
-    margin: 0 0 3px;
-  }
-  .page-subtitle {
-    font-size: 11px;
-    color: $text-dim;
-    margin: 0;
-  }
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: $text;
+  margin: 0 0 3px;
+}
+.page-subtitle {
+  font-size: 11px;
+  color: $text-dim;
+  margin: 0;
 }
 
 .btn-mark-all {
@@ -68,11 +79,13 @@ $red: #ef4444;
   }
 }
 
+// ── Filter tabs ───────────────────────────────────────────────
 .filter-tabs {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
 }
+
 .tab-btn {
   display: inline-flex;
   align-items: center;
@@ -86,10 +99,12 @@ $red: #ef4444;
   color: $text-dim;
   cursor: pointer;
   transition: all 0.15s;
+
   &:hover {
     background: $bg-raised;
     color: $text;
   }
+
   &.active {
     background: rgba(0, 212, 170, 0.1);
     color: $teal;
@@ -97,6 +112,7 @@ $red: #ef4444;
     font-weight: 700;
   }
 }
+
 .tab-count {
   background: rgba(255, 255, 255, 0.1);
   color: $text;
@@ -104,18 +120,21 @@ $red: #ef4444;
   font-size: 10px;
   font-weight: 700;
   padding: 1px 6px;
+
   .active & {
     background: rgba(0, 212, 170, 0.18);
     color: $teal;
   }
 }
 
-.notif-list {
+// ── Notifications list ────────────────────────────────────────
+.notifications-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
+// ── Notification card ─────────────────────────────────────────
 .notif-card {
   background: $bg-surface;
   border: 1px solid $border-s;
@@ -123,10 +142,12 @@ $red: #ef4444;
   padding: 14px 18px;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 14px;
+  cursor: pointer;
   transition:
     background 0.12s,
     border-color 0.12s;
+
   &.unread {
     border-left: 3px solid $teal;
     background: rgba(0, 212, 170, 0.04);
@@ -136,7 +157,9 @@ $red: #ef4444;
   }
 }
 
-.notif-icon-wrap {
+// ── Notification icon ─────────────────────────────────────────
+// HTML uses .notif-icon with [ngClass]="'icon-' + category"
+.notif-icon {
   width: 40px;
   height: 40px;
   border-radius: 10px;
@@ -144,69 +167,111 @@ $red: #ef4444;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  &.type-application {
+
+  // ── constrain the SVG inside the icon box ──
+  svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  &.icon-candidates {
     background: rgba(59, 130, 246, 0.12);
     svg {
       stroke: $blue;
     }
   }
-  &.type-election {
+  &.icon-results {
     background: rgba(0, 212, 170, 0.12);
     svg {
       stroke: $teal;
     }
   }
-  &.type-alert {
-    background: rgba(245, 158, 11, 0.12);
-    svg {
-      stroke: $amber;
-    }
-  }
-  &.type-system {
+  &.icon-system {
     background: rgba(139, 92, 246, 0.12);
     svg {
       stroke: $purple;
     }
   }
+  &.icon-election {
+    background: rgba(0, 212, 170, 0.12);
+    svg {
+      stroke: $teal;
+    }
+  }
+  &.icon-alert {
+    background: rgba(245, 158, 11, 0.12);
+    svg {
+      stroke: $amber;
+    }
+  }
 }
 
+// ── Notification body ─────────────────────────────────────────
 .notif-body {
   flex: 1;
   min-width: 0;
 }
+
+.notif-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
 .notif-title {
   font-size: 13px;
   font-weight: 700;
   color: $text;
-  margin-bottom: 3px;
 }
-.notif-message {
-  font-size: 12px;
-  color: $text-dim;
-  line-height: 1.5;
-  margin-bottom: 5px;
-}
-.notif-time {
-  font-size: 10px;
-  color: $text-sub;
-}
-.notif-unread-dot {
+
+.unread-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: $teal;
   flex-shrink: 0;
-  margin-top: 5px;
 }
 
+.notif-message {
+  font-size: 12px;
+  color: $text-dim;
+  line-height: 1.5;
+  margin: 0 0 5px;
+}
+
+.notif-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notif-time {
+  font-size: 10px;
+  color: $text-sub;
+}
+
+// ── Empty state ───────────────────────────────────────────────
 .empty-notifs {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 60px 20px;
-  gap: 7px;
+  gap: 8px;
   text-align: center;
+
+  // ── THIS is the fix: constrain the bell SVG ──
+  svg {
+    width: 48px;
+    height: 48px;
+    stroke: $text-sub;
+    opacity: 0.4;
+    flex-shrink: 0;
+  }
+
   p {
     font-size: 15px;
     font-weight: 700;
@@ -219,6 +284,7 @@ $red: #ef4444;
   }
 }
 
+// ── Responsive ─────────────────────────────────────────────────
 @media (max-width: 768px) {
   .admin-notifications {
     padding: 14px;
