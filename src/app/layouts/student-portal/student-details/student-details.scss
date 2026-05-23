@@ -1,53 +1,102 @@
-$navy: #1e3a5f;
-$green: #22c55e;
+// ═══════════════════════════════════════════════════
+// Theme — Steel Teal · Student Vote Details
+// ═══════════════════════════════════════════════════
+$bg-base: #0a1628;
+$bg-surface: #0d1f2d;
+$bg-raised: #0f2535;
+$bg-hover: #132c3e;
+$border: rgba(0, 212, 170, 0.12);
+$border-s: rgba(255, 255, 255, 0.06);
+$teal: #00d4aa;
+$teal-dk: #00b891;
+$teal-dim: rgba(0, 212, 170, 0.12);
+$text: #cdd9e5;
+$text-dim: rgba(205, 217, 229, 0.55);
+$text-sub: rgba(205, 217, 229, 0.32);
 $amber: #f59e0b;
+$blue: #3b82f6;
+$purple: #8b5cf6;
 $red: #ef4444;
-$bg: #f0f4f8;
-$surface: #ffffff;
-$text: #1e293b;
-$muted: #64748b;
-$sub: #94a3b8;
-$border: #e2e8f0;
+$green: #22c55e;
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
 .details-page {
   min-height: 100%;
-  background: $bg;
+  background: $bg-base;
   padding: 28px;
-  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  animation: fadeIn 0.25s ease;
 
   @media (max-width: 768px) {
     padding: 16px;
   }
 }
 
-// ── Loading / Error ───────────────────────────────────────────
-.loading-state,
-.error-state {
+// ── Loading / Error / State cards
+.state-card {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 14px;
   min-height: 300px;
-  color: $muted;
+  color: $text-dim;
   font-size: 14px;
+
+  h3 {
+    color: $text;
+    font-size: 16px;
+    margin: 0;
+  }
+}
+
+.state-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.error-icon {
+  background: rgba(239, 68, 68, 0.12);
+  svg {
+    stroke: $red;
+  }
+}
+.voted-icon {
+  background: $teal-dim;
+  svg {
+    stroke: $teal;
+  }
 }
 
 .spinner {
   width: 32px;
   height: 32px;
-  border: 3px solid $border;
-  border-top-color: $navy;
+  border: 3px solid $border-s;
+  border-top-color: $teal;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 
-// ── Content wrapper ───────────────────────────────────────────
+// ── Content wrapper
 .details-content {
   max-width: 720px;
   margin: 0 auto;
@@ -56,10 +105,10 @@ $border: #e2e8f0;
   gap: 20px;
 }
 
-// ── Header ────────────────────────────────────────────────────
+// ── Header
 .details-header {
-  background: $surface;
-  border: 1px solid $border;
+  background: $bg-surface;
+  border: 1px solid $border-s;
   border-radius: 16px;
   padding: 20px 24px;
   display: flex;
@@ -67,14 +116,15 @@ $border: #e2e8f0;
   gap: 14px;
 }
 
+.back-btn,
 .btn-back {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 7px 14px;
-  border: 1.5px solid $border;
+  border: 1.5px solid $border-s;
   border-radius: 8px;
-  background: $surface;
+  background: $bg-raised;
   font-size: 13px;
   font-weight: 600;
   color: $text;
@@ -83,8 +133,9 @@ $border: #e2e8f0;
   transition: all 0.15s;
 
   &:hover {
-    background: #f1f5f9;
-    border-color: #cbd5e1;
+    background: $bg-hover;
+    border-color: $border;
+    color: $teal;
   }
 }
 
@@ -99,40 +150,86 @@ $border: #e2e8f0;
   }
 }
 
+.header-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .receipt-badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: #dcfce7;
-  color: #166534;
+  background: $teal-dim;
+  color: $teal;
   font-size: 11px;
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 20px;
   margin-bottom: 6px;
+  width: fit-content;
 
   svg {
-    stroke: #166534;
+    stroke: $teal;
   }
 }
 
 .election-title {
   font-size: 22px;
   font-weight: 800;
-  color: $text;
+  color: #fff;
   margin: 0 0 4px;
 }
 
+.header-sub,
 .election-meta {
   font-size: 13px;
-  color: $muted;
+  color: $text-dim;
   margin: 0;
 }
 
+// ── Stats strip
+.stats-strip,
 .header-stats {
   display: flex;
   gap: 10px;
   flex-shrink: 0;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-num {
+  font-size: 22px;
+  font-weight: 800;
+  color: $teal;
+  line-height: 1;
+
+  &.voted {
+    color: $green;
+  }
+  &.abstained {
+    color: $text-dim;
+  }
+}
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: $text-dim;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-top: 2px;
+}
+
+.stat-divider {
+  width: 1px;
+  background: $border-s;
+  align-self: stretch;
+  margin: 0 4px;
 }
 
 .stat-pill {
@@ -140,39 +237,39 @@ $border: #e2e8f0;
   flex-direction: column;
   align-items: center;
   padding: 10px 18px;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  background: $teal-dim;
+  border: 1px solid rgba(0, 212, 170, 0.2);
   border-radius: 12px;
   min-width: 64px;
 
   .stat-num {
     font-size: 22px;
     font-weight: 800;
-    color: #166534;
+    color: $teal;
     line-height: 1;
   }
   .stat-label {
     font-size: 11px;
     font-weight: 600;
-    color: #166534;
+    color: $teal;
     text-transform: uppercase;
     letter-spacing: 0.4px;
     margin-top: 2px;
   }
 
   &.stat-pill-muted {
-    background: #f8fafc;
-    border-color: $border;
+    background: $bg-raised;
+    border-color: $border-s;
     .stat-num {
-      color: $muted;
+      color: $text-dim;
     }
     .stat-label {
-      color: $muted;
+      color: $text-dim;
     }
   }
 }
 
-// ── Summary list ──────────────────────────────────────────────
+// ── Summary list
 .summary-list {
   display: flex;
   flex-direction: column;
@@ -180,22 +277,22 @@ $border: #e2e8f0;
 }
 
 .summary-card {
-  background: $surface;
-  border: 1.5px solid $border;
+  background: $bg-surface;
+  border: 1.5px solid $border-s;
   border-radius: 14px;
   overflow: hidden;
   transition: box-shadow 0.15s;
 
   &:hover {
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
   }
 
   &.card-voted {
-    border-color: #bbf7d0;
-    border-left: 4px solid $green;
+    border-color: rgba(0, 212, 170, 0.25);
+    border-left: 4px solid $teal;
   }
   &.card-abstained {
-    border-left: 4px solid #e2e8f0;
+    border-left: 4px solid $border-s;
     opacity: 0.75;
   }
 }
@@ -206,16 +303,16 @@ $border: #e2e8f0;
   align-items: center;
   gap: 10px;
   padding: 10px 16px;
-  background: #f8fafc;
-  border-bottom: 1px solid $border;
+  background: $bg-raised;
+  border-bottom: 1px solid $border-s;
 }
 
 .position-num {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: $navy;
-  color: #fff;
+  background: $teal;
+  color: $bg-base;
   font-size: 11px;
   font-weight: 700;
   display: flex;
@@ -241,22 +338,22 @@ $border: #e2e8f0;
   border-radius: 20px;
 
   &.badge-voted {
-    background: #dcfce7;
-    color: #166534;
+    background: $teal-dim;
+    color: $teal;
     svg {
-      stroke: #166534;
+      stroke: $teal;
     }
   }
   &.badge-abstained {
-    background: #f1f5f9;
-    color: $muted;
+    background: $bg-base;
+    color: $text-dim;
     svg {
-      stroke: $muted;
+      stroke: $text-dim;
     }
   }
 }
 
-// ── Candidate row ─────────────────────────────────────────────
+// ── Candidate row
 .candidate-row {
   display: flex;
   align-items: center;
@@ -273,7 +370,7 @@ $border: #e2e8f0;
   height: 56px;
   border-radius: 12px;
   object-fit: cover;
-  border: 2px solid #bbf7d0;
+  border: 2px solid rgba(0, 212, 170, 0.3);
   display: block;
 }
 
@@ -281,14 +378,14 @@ $border: #e2e8f0;
   width: 56px;
   height: 56px;
   border-radius: 12px;
-  background: linear-gradient(135deg, $navy, #2d5a8e);
-  color: #fff;
+  background: linear-gradient(135deg, #0c2030, #1a3a5c);
+  color: $teal;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 18px;
   font-weight: 800;
-  border: 2px solid #bbf7d0;
+  border: 2px solid rgba(0, 212, 170, 0.25);
 }
 
 .cand-info {
@@ -301,13 +398,13 @@ $border: #e2e8f0;
 .cand-name {
   font-size: 16px;
   font-weight: 800;
-  color: $text;
+  color: #fff;
   margin: 0;
 }
 
 .cand-sub {
   font-size: 12px;
-  color: $muted;
+  color: $text-dim;
   margin: 0;
   display: flex;
   align-items: center;
@@ -317,16 +414,15 @@ $border: #e2e8f0;
 
 .cand-party {
   font-weight: 700;
-  color: $navy;
+  color: $teal;
 }
-
 .cand-dot {
-  color: $sub;
+  color: $text-sub;
 }
 
 .cand-bio {
   font-size: 12px;
-  color: $muted;
+  color: $text-dim;
   margin: 4px 0 0;
   line-height: 1.5;
   font-style: italic;
@@ -336,17 +432,17 @@ $border: #e2e8f0;
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #dcfce7;
+  background: $teal-dim;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   svg {
-    stroke: #16a34a;
+    stroke: $teal;
   }
 }
 
-// ── Abstain row ───────────────────────────────────────────────
+// ── Abstain row
 .abstain-row {
   display: flex;
   align-items: center;
@@ -358,33 +454,32 @@ $border: #e2e8f0;
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  background: #f1f5f9;
+  background: $bg-raised;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   svg {
-    stroke: $sub;
+    stroke: $text-dim;
   }
 }
 
 .abstain-label {
   font-size: 14px;
   font-weight: 700;
-  color: $muted;
+  color: $text-dim;
   margin: 0 0 2px;
 }
-
 .abstain-sub {
   font-size: 12px;
-  color: $sub;
+  color: $text-sub;
   margin: 0;
 }
 
-// ── Footer ────────────────────────────────────────────────────
+// ── Footer
 .details-footer {
-  background: $surface;
-  border: 1px solid $border;
+  background: $bg-surface;
+  border: 1px solid $border-s;
   border-radius: 14px;
   padding: 16px 20px;
   display: flex;
@@ -403,30 +498,31 @@ $border: #e2e8f0;
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: $muted;
+  color: $text-dim;
   margin: 0;
   svg {
-    stroke: $muted;
+    stroke: $text-dim;
     flex-shrink: 0;
   }
 }
 
-.btn-done {
+.btn-done,
+.btn-outline {
   padding: 10px 28px;
-  background: $navy;
-  color: #fff;
+  background: $teal;
+  color: $bg-base;
   border: none;
   border-radius: 10px;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(30, 58, 95, 0.25);
+  box-shadow: 0 2px 12px rgba(0, 212, 170, 0.25);
   transition: all 0.15s;
 
   &:hover {
-    background: #2d5a8e;
+    background: $teal-dk;
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(30, 58, 95, 0.3);
+    box-shadow: 0 4px 16px rgba(0, 212, 170, 0.3);
   }
   &:active {
     transform: scale(0.97);

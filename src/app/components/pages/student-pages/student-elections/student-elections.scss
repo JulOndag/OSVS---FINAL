@@ -1,40 +1,68 @@
-$navy: #1e3a5f;
-$green: #22c55e;
+// ═══════════════════════════════════════════════════
+// Theme — Steel Teal · Student Elections
+// ═══════════════════════════════════════════════════
+$bg-base: #0a1628;
+$bg-surface: #0d1f2d;
+$bg-raised: #0f2535;
+$bg-hover: #132c3e;
+$border: rgba(0, 212, 170, 0.18);
+$border-s: rgba(255, 255, 255, 0.07);
+$teal: #00d4aa;
+$teal-dk: #00b891;
+$teal-dim: rgba(0, 212, 170, 0.12);
+$text: #cdd9e5;
+$text-dim: rgba(205, 217, 229, 0.55);
+$text-sub: rgba(205, 217, 229, 0.32);
 $amber: #f59e0b;
-$red: #ef4444;
+$amber-dim: rgba(245, 158, 11, 0.12);
+$green: #22c55e;
+$green-dim: rgba(34, 197, 94, 0.12);
 $blue: #3b82f6;
-$bg: #f0f4f8;
-$surface: #ffffff;
-$text: #1e293b;
-$muted: #64748b;
-$sub: #94a3b8;
-$border: #e2e8f0;
+$purple: #8b5cf6;
 
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// ── Page shell ────────────────────────────────────────────────
 .elections-page {
   padding: 24px 28px;
-  background: $bg;
+  background: $bg-base;
   min-height: 100%;
-  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Inter', 'Segoe UI', sans-serif;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
+  animation: fadeIn 0.25s ease;
 }
 
 .page-header {
   h1 {
     font-size: 22px;
     font-weight: 800;
-    color: $text;
-    margin: 0 0 4px;
+    color: #fff;
+    margin: 0 0 3px;
   }
   .page-sub {
     font-size: 13px;
-    color: $muted;
+    color: $text-dim;
     margin: 0;
   }
 }
 
-// ── States ────────────────────────────────────────────────────
+// ── Loading / Empty ───────────────────────────────────────────
 .loading-state,
 .empty-state {
   display: flex;
@@ -43,7 +71,7 @@ $border: #e2e8f0;
   gap: 12px;
   padding: 64px 24px;
   text-align: center;
-  color: $muted;
+  color: $text-dim;
 
   svg {
     opacity: 0.4;
@@ -63,447 +91,347 @@ $border: #e2e8f0;
 .spinner {
   width: 28px;
   height: 28px;
-  border: 3px solid $border;
-  border-top-color: $navy;
+  border: 3px solid $border-s;
+  border-top-color: $teal;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 // ── Grid ──────────────────────────────────────────────────────
 .elections-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
 }
 
-// ── Card ──────────────────────────────────────────────────────
+// ── Election Card ─────────────────────────────────────────────
 .election-card {
-  background: $surface;
-  border: 1.5px solid $border;
-  border-radius: 16px;
+  background: $bg-surface;
+  border: 1px solid $border-s;
+  border-radius: 12px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   transition:
-    transform 0.15s,
-    box-shadow 0.15s;
+    border-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.15s;
 
   &:hover {
+    border-color: $border;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
     transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
   }
 
   &.active {
-    border-top: 3px solid $green;
+    border-left: 3px solid $teal;
   }
   &.upcoming {
-    border-top: 3px solid $amber;
+    border-left: 3px solid $amber;
   }
   &.completed {
-    border-top: 3px solid $sub;
+    border-left: 3px solid rgba(255, 255, 255, 0.12);
   }
 }
 
-.card-top {
+// ── Card body ─────────────────────────────────────────────────
+.ec-top {
+  padding: 13px 15px 11px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+// Status row
+.ec-status-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px 0;
 }
 
-// Status badge
 .status-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
+  gap: 5px;
+  font-size: 10px;
   font-weight: 700;
-  padding: 4px 10px;
+  padding: 2px 9px;
   border-radius: 20px;
   text-transform: uppercase;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.5px;
 
-  .status-dot {
-    width: 6px;
-    height: 6px;
+  .dot {
+    width: 5px;
+    height: 5px;
     border-radius: 50%;
-    background: currentColor;
   }
 
-  &.badge-active {
-    background: #dcfce7;
-    color: #166534;
+  &.active {
+    background: $teal-dim;
+    color: $teal;
+    .dot {
+      background: $teal;
+      box-shadow: 0 0 5px rgba(0, 212, 170, 0.5);
+    }
   }
-  &.badge-upcoming {
-    background: #fef9c3;
-    color: #854d0e;
+  &.upcoming {
+    background: $amber-dim;
+    color: $amber;
+    .dot {
+      background: $amber;
+    }
   }
-  &.badge-completed {
-    background: #f1f5f9;
-    color: $muted;
+  &.completed {
+    background: rgba(255, 255, 255, 0.06);
+    color: $text-dim;
+    .dot {
+      background: $text-dim;
+    }
   }
 }
 
-// "Voted" chip
-.voted-chip {
-  display: inline-flex;
+.ec-chips {
+  display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 20px;
-  background: #dcfce7;
-  color: #166534;
-  svg {
-    stroke: #16a34a;
-  }
-}
-
-// Card body
-.card-body {
-  padding: 14px 16px;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.election-name {
-  font-size: 16px;
-  font-weight: 800;
-  color: $text;
-  margin: 0;
-}
-
-.election-desc {
-  font-size: 13px;
-  color: $muted;
-  margin: 0;
-  line-height: 1.5;
-}
-
-.election-meta {
-  display: flex;
-  flex-direction: column;
   gap: 5px;
 }
 
-.meta-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: $muted;
-  svg {
-    flex-shrink: 0;
-    stroke: $sub;
-  }
-}
-
-// Turnout
-.turnout-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.turnout-label {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  color: $muted;
-  font-weight: 600;
-}
-.turnout-pct {
-  color: $text;
-  font-weight: 700;
-}
-.turnout-track {
-  height: 5px;
-  background: $border;
-  border-radius: 10px;
-  overflow: hidden;
-}
-.turnout-fill {
-  height: 100%;
-  background: $green;
-  border-radius: 10px;
-  transition: width 0.4s ease;
-}
-.turnout-sub {
-  font-size: 11px;
-  color: $sub;
-}
-
-// Card footer
-.card-footer {
-  padding: 12px 16px;
-  border-top: 1px solid $border;
-  background: #f8fafc;
-  display: flex;
-  gap: 8px;
-}
-
-.completed-actions {
-  display: flex;
-  gap: 8px;
-  width: 100%;
-}
-
-// ── Buttons ───────────────────────────────────────────────────
-%btn-base {
+.certified-chip {
   display: inline-flex;
   align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 20px;
+  background: rgba(59, 130, 246, 0.12);
+  color: $blue;
+}
+
+.voted-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 20px;
+  background: $green-dim;
+  color: $green;
+}
+
+// Title & desc
+.ec-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ec-desc {
+  font-size: 12px;
+  color: $text-dim;
+  margin: 0;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Dates
+.ec-dates {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: $text-dim;
+
+  svg {
+    flex-shrink: 0;
+    opacity: 0.6;
+  }
+}
+
+.ec-sep {
+  color: $text-sub;
+}
+
+// Stats row — compact inline pills
+.ec-stats-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid $border-s;
+  margin-top: 2px;
+}
+
+.ec-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  background: rgba(0, 212, 170, 0.06);
+  border: 1px solid rgba(0, 212, 170, 0.1);
+  padding: 2px 9px;
+  border-radius: 20px;
+
+  .s-val {
+    font-size: 13px;
+    font-weight: 700;
+    color: $teal;
+    line-height: 1;
+  }
+  .s-lbl {
+    font-size: 10px;
+    color: $text-dim;
+    white-space: nowrap;
+  }
+}
+
+// ── Turnout bar ───────────────────────────────────────────────
+.ec-progress {
+  padding: 0 15px 10px;
+}
+
+.ec-progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: $text-dim;
+  margin-bottom: 4px;
+
+  span:last-child {
+    font-weight: 600;
+    color: $teal;
+  }
+}
+
+.ec-progress-track {
+  height: 4px;
+  background: $border-s;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.ec-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, $teal, $teal-dk);
+  border-radius: 2px;
+  transition: width 0.5s ease;
+}
+
+// ── Actions footer ────────────────────────────────────────────
+.ec-actions {
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  padding: 9px 18px;
-  border-radius: 9px;
-  font-size: 13px;
+  padding: 10px 13px;
+  border-top: 1px solid $border-s;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  justify-content: center;
+  padding: 7px 12px;
+  background: $teal;
+  color: $bg-base;
+  border: none;
+  border-radius: 7px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  border: none;
+  font-family: inherit;
+  transition: background 0.15s;
+
+  &:hover {
+    background: $teal-dk;
+  }
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  background: $bg-raised;
+  color: $text;
+  border: 1px solid $border-s;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
   transition: all 0.15s;
-  white-space: nowrap;
-
-  &:active {
-    transform: scale(0.96);
-  }
-}
-
-.btn-vote {
-  @extend %btn-base;
-  background: $navy;
-  color: #fff;
-  box-shadow: 0 2px 6px rgba(30, 58, 95, 0.25);
-  flex: 1;
 
   &:hover {
-    background: #2d5a8e;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(30, 58, 95, 0.3);
+    background: $bg-hover;
+    border-color: $border;
+    color: #fff;
   }
-}
-
-// ★ New — replaces btn-history for active voted + completed view
-.btn-view-details {
-  @extend %btn-base;
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1.5px solid #bfdbfe;
-  flex: 1;
-
-  &:hover {
-    background: #dbeafe;
-    border-color: #93c5fd;
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(29, 78, 216, 0.15);
-  }
-}
-
-.btn-completed {
-  @extend %btn-base;
-  background: #f1f5f9;
-  color: $muted;
-  border: 1.5px solid $border;
-  cursor: not-allowed;
-  opacity: 0.7;
-  flex: 1;
 }
 
 .btn-disabled {
-  @extend %btn-base;
-  background: #f1f5f9;
-  color: $sub;
-  border: 1.5px solid $border;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  color: $text-sub;
+  border: 1px solid $border-s;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
   cursor: not-allowed;
-  flex: 1;
   opacity: 0.7;
+  font-family: inherit;
+}
+
+.btn-results {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  background: $amber-dim;
+  color: $amber;
+  border: 1px solid rgba(245, 158, 11, 0.2);
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s;
+
+  &:hover {
+    background: rgba(245, 158, 11, 0.2);
+  }
 }
 
 // ── Responsive ────────────────────────────────────────────────
-@media (max-width: 768px) {
+@media (max-width: 640px) {
   .elections-page {
     padding: 16px;
   }
   .elections-grid {
     grid-template-columns: 1fr;
   }
-  .completed-actions {
+  .ec-actions {
     flex-direction: column;
-  }
-}
-
-/* ── Phase badge on student card ─────────────────────────── */
-.phase-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-
-  &.ph-application {
-    background: #ede9fe;
-    color: #6d28d9;
-  }
-  &.ph-review {
-    background: #fef3c7;
-    color: #b45309;
-  }
-  &.ph-active {
-    background: #dcfce7;
-    color: #15803d;
-  }
-  &.ph-ended {
-    background: #fee2e2;
-    color: #dc2626;
-  }
-  &.ph-certified {
-    background: #dbeafe;
-    color: #1d4ed8;
-  }
-  &.ph-draft {
-    background: #f1f5f9;
-    color: #64748b;
-  }
-}
-
-.certified-chip {
-  font-size: 11px;
-  font-weight: 600;
-  color: #1d4ed8;
-  background: #dbeafe;
-  padding: 3px 8px;
-  border-radius: 12px;
-}
-
-/* ── Phase message strip ──────────────────────────────────── */
-.phase-msg {
-  padding: 9px 12px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 500;
-  margin-bottom: 4px;
-
-  &.ph-msg-application {
-    background: #f5f3ff;
-    color: #6d28d9;
-    border: 1px solid #ddd6fe;
-  }
-  &.ph-msg-review {
-    background: #fffbeb;
-    color: #92400e;
-    border: 1px solid #fde68a;
-  }
-  &.ph-msg-voted {
-    background: #f0fdf4;
-    color: #15803d;
-    border: 1px solid #bbf7d0;
-  }
-  &.ph-msg-ended {
-    background: #f8fafc;
-    color: #475569;
-    border: 1px solid #e2e8f0;
-  }
-}
-
-/* ── Apply button ─────────────────────────────────────────── */
-.btn-apply {
-  padding: 10px 20px;
-  background: #7c3aed;
-  color: #fff;
-  border: none;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s;
-  &:hover {
-    background: #6d28d9;
-  }
-}
-
-/* ── Results button ───────────────────────────────────────── */
-.btn-results {
-  padding: 10px 20px;
-  background: #dbeafe;
-  color: #1d4ed8;
-  border: none;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s;
-  &:hover {
-    background: #bfdbfe;
-  }
-}
-
-/* ── Participation bar ────────────────────────────────────── */
-.participation-bar {
-  margin: 8px 0;
-  .pb-label {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    color: #94a3b8;
-    margin-bottom: 4px;
-  }
-  .pb-track {
-    height: 6px;
-    border-radius: 3px;
-    background: #e2e8f0;
-    overflow: hidden;
-  }
-  .pb-fill {
-    height: 100%;
-    border-radius: 3px;
-    background: #22c55e;
-    transition: width 0.5s ease;
-  }
-}
-
-/* ── Certified badge ─────────────────────────────────────── */
-.certified-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #1d4ed8;
-  background: #dbeafe;
-  padding: 3px 9px;
-  border-radius: 12px;
-  border: 1px solid #bfdbfe;
-}
-
-/* ── View Official Results button ────────────────────────── */
-.btn-results {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 16px;
-  background: #1d4ed8;
-  color: #fff;
-  border: none;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s;
-
-  &:hover {
-    background: #1e40af;
-  }
-
-  svg {
-    flex-shrink: 0;
+    .btn-primary,
+    .btn-secondary,
+    .btn-disabled,
+    .btn-results {
+      width: 100%;
+      justify-content: center;
+    }
   }
 }

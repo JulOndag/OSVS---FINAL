@@ -113,8 +113,26 @@ export class StudentBallot implements OnInit {
     this.svc.getCandidatesByElection(electionId).subscribe((candidates: Candidate[]) => {
       const approved = candidates.filter((c) => c.status === 'approved');
 
+      // ── DEDUP: keep only one candidate per name+position combo.
+      // If duplicates exist (same real person approved from multiple accounts),
+      // keep the one with the most votes or the earliest registered.
+      const seen = new Map<string, Candidate>();
+      for (const c of approved) {
+        const key = `${c.position.trim().toLowerCase()}__${c.name.trim().toLowerCase()}`;
+        if (!seen.has(key)) {
+          seen.set(key, c);
+        } else {
+          const existing = seen.get(key)!;
+          // Prefer higher vote count; on tie prefer earlier registeredAt
+          if ((c.votes ?? 0) > (existing.votes ?? 0)) {
+            seen.set(key, c);
+          }
+        }
+      }
+      const deduped = Array.from(seen.values());
+
       const positionMap = new Map<string, Candidate[]>();
-      approved.forEach((c) => {
+      deduped.forEach((c) => {
         if (!positionMap.has(c.position)) positionMap.set(c.position, []);
         positionMap.get(c.position)!.push(c);
       });

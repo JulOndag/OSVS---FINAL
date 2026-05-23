@@ -118,6 +118,14 @@ export interface AuditLog {
 }
 
 // ── Service ───────────────────────────────────────────────────
+function slugify(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 @Injectable({ providedIn: 'root' })
 export class ElectionService {
   private fs = inject(Firestore);
@@ -183,37 +191,67 @@ export class ElectionService {
     return this.remove('candidates', id);
   }
 
+  // ── Check if a candidate with same name+position+electionId already exists ──────
+  checkCandidateExists(
+    name: string,
+    position: string,
+    electionId: string,
+  ): Observable<Candidate | null> {
+    return from(
+      getDocs(
+        query(
+          this.col('candidates'),
+          where('electionId', '==', electionId),
+          where('position', '==', position),
+        ),
+      ).then((snap) => {
+        const normalized = name.trim().toLowerCase();
+        const match = snap.docs.find(
+          (d) => (d.data() as any).name?.trim().toLowerCase() === normalized,
+        );
+        return match ? ({ id: match.id, ...match.data() } as Candidate) : null;
+      }),
+    );
+  }
+
+  // ── Deduplicate by name+position+electionId. If a candidate with the same
+  //    name+position already exists in this election, reuse that doc.
+  //    This prevents the same real person from appearing twice on the ballot
+  //    even if they applied from multiple student accounts.
   addCandidateFromApplication(app: Application, extra?: Record<string, any>): Observable<any> {
-    const resolvedPhoto = (app as any).photoUrl || app.photo || '';
-    return from(getDocs(query(this.col('candidates'), where('applicationId', '==', app.id)))).pipe(
-      switchMap((snapshot) => {
-        if (!snapshot.empty) {
-          const existingDoc = snapshot.docs[0];
-          const existingData = existingDoc.data() as Candidate;
-          if (resolvedPhoto && !existingData.photo) {
-            return from(
-              updateDoc(this.ref('candidates', existingDoc.id), { photo: resolvedPhoto }),
-            ).pipe(map(() => null));
-          }
-          return of(null);
-        }
-        return this.add<Candidate>('candidates', {
+    const resolvedPhoto = (app as any).photoUrl || app.photo || extra?.['photo'] || '';
+
+    return this.checkCandidateExists(app.name, app.position, app.electionId).pipe(
+      switchMap((existing) => {
+        const nameSlug = slugify(app.name);
+        const posSlug = slugify(app.position);
+        const elecSlug = slugify(app.electionId);
+        // Stable doc ID keyed on name+position+election — not studentId.
+        const docId = existing?.id ?? `cand_${elecSlug}_${nameSlug}_${posSlug}`;
+        const docRef = doc(this.fs, 'candidates', docId);
+
+        const data = {
           name: app.name,
           position: app.position,
           party: app.party || 'Independent',
-          photo: resolvedPhoto,
-          votes: 0,
+          photo: resolvedPhoto || existing?.photo || '',
+          votes: existing?.votes ?? 0,
           bio: app.bio || '',
           course: app.course,
           year: app.year,
           status: 'approved',
           electionId: app.electionId,
+          studentId: app.studentId,
           applicationId: app.id,
           requirements: app.requirements ?? null,
-          registeredAt: new Date().toISOString(),
+          registeredAt: (existing as any)?.registeredAt ?? new Date().toISOString(),
           registeredBy: 'admin-from-application',
           ...(extra ?? {}),
-        });
+        };
+
+        return from(setDoc(docRef, data, { merge: true })).pipe(
+          map(() => ({ id: docId, ...data })),
+        );
       }),
     );
   }

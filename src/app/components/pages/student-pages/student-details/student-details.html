@@ -1,5 +1,4 @@
 <div class="details-page">
-
   <!-- Loading -->
   <div class="state-card" *ngIf="loading">
     <div class="spinner"></div>
@@ -10,96 +9,165 @@
   <div class="state-card state-error" *ngIf="!loading && error">
     <div class="state-icon error-icon">
       <svg viewBox="0 0 24 24" fill="none" width="28" height="28">
-        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.8"/>
-        <path d="M12 8v4M12 16v.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.8" />
+        <path
+          d="M12 8v4M12 16v.5"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
       </svg>
     </div>
     <h3>{{ error }}</h3>
-    <button class="btn-outline" (click)="goBack()">Back to Elections</button>
+    <button class="btn-outline" (click)="goBack()">
+      <svg viewBox="0 0 18 18" fill="none" width="13" height="13">
+        <path
+          d="M11 4L6 9l5 5"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      Back to Elections
+    </button>
   </div>
 
-  <!-- Main Content -->
   <ng-container *ngIf="!loading && !error && election && record">
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- HERO HEADER CARD — election title in a box  -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div class="hero-header">
+      <!-- Row 1: Back btn + Vote Recorded badge -->
+      <div class="hero-top-row">
+        <button class="back-btn" (click)="goBack()">
+          <svg viewBox="0 0 18 18" fill="none" width="14" height="14">
+            <path
+              d="M11 4L6 9l5 5"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          Back
+        </button>
 
-    <!-- Header -->
-    <div class="details-header">
-      <button class="back-btn" (click)="goBack()">
-        <svg viewBox="0 0 18 18" fill="none" width="14" height="14">
-          <path d="M11 4L6 9l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        Back
-      </button>
-      <div class="header-meta">
         <div class="receipt-badge">
-          <svg viewBox="0 0 16 16" fill="none" width="13" height="13">
-            <path d="M3 8l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <svg viewBox="0 0 16 16" fill="none" width="11" height="11">
+            <path
+              d="M3 8l3 3 7-7"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
           </svg>
           Vote Recorded
         </div>
-        <h1>{{ election.name }}</h1>
-        <p class="header-sub">
-          {{ election.startDate }} — {{ election.endDate }}
-          &nbsp;·&nbsp; Submitted on {{ record.submittedAt | date:'MMM d, yyyy · h:mm a' }}
-        </p>
+      </div>
+
+      <!-- Row 2: Election name -->
+      <h1 class="hero-title">{{ election.name }}</h1>
+
+      <!-- Row 3: Date range + submitted -->
+      <div class="hero-meta">
+        <svg viewBox="0 0 24 24" fill="none" width="13" height="13">
+          <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2" />
+          <line x1="16" y1="2" x2="16" y2="6" stroke="currentColor" stroke-width="2" />
+          <line x1="8" y1="2" x2="8" y2="6" stroke="currentColor" stroke-width="2" />
+          <line x1="3" y1="10" x2="21" y2="10" stroke="currentColor" stroke-width="2" />
+        </svg>
+        {{ election.startDate | date: 'MMM d, y · h:mm a' }}
+        <span class="sep">—</span>
+        {{ election.endDate | date: 'MMM d, y · h:mm a' }}
+        <span class="sep">·</span>
+        Submitted {{ record.submittedAt | date: 'MMM d, yyyy · h:mm a' }}
       </div>
     </div>
 
-    <!-- Stats strip -->
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- STATS STRIP — 3 columns, border-right dividers -->
+    <!-- ═══════════════════════════════════════════ -->
     <div class="stats-strip">
       <div class="stat-item">
-        <div class="stat-num">{{ summary.length }}</div>
-        <div class="stat-label">Total positions</div>
+        <span class="stat-num">{{ summary.length }}</span>
+        <span class="stat-label">Total Positions</span>
       </div>
-      <div class="stat-divider"></div>
+
       <div class="stat-item">
-        <div class="stat-num voted">{{ votedCount }}</div>
-        <div class="stat-label">Votes cast</div>
+        <span class="stat-num voted">{{ votedCount }}</span>
+        <span class="stat-label">Votes Cast</span>
       </div>
-      <div class="stat-divider"></div>
+
       <div class="stat-item">
-        <div class="stat-num abstained">{{ abstainedCount }}</div>
-        <div class="stat-label">Abstained</div>
+        <span class="stat-num abstained">{{ abstainedCount }}</span>
+        <span class="stat-label">Abstained</span>
       </div>
     </div>
 
     <!-- Notice -->
     <div class="notice-bar">
-      <svg viewBox="0 0 18 18" fill="none" width="15" height="15">
-        <circle cx="9" cy="9" r="7" stroke="currentColor" stroke-width="1.3"/>
-        <path d="M9 6v3M9 12v.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+      <svg viewBox="0 0 18 18" fill="none" width="16" height="16">
+        <circle cx="9" cy="9" r="7" stroke="currentColor" stroke-width="1.5" />
+        <path d="M9 6v3M9 12v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
       </svg>
       Your ballot has been recorded and cannot be changed. This page is your permanent vote receipt.
     </div>
 
-    <!-- Vote Summary Cards -->
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- VOTE SUMMARY CARDS                          -->
+    <!-- ═══════════════════════════════════════════ -->
     <div class="summary-list">
       <div
         class="summary-card"
         *ngFor="let row of summary; let i = index"
         [ngClass]="row.abstained ? 'card-abstained' : 'card-voted'"
       >
-        <!-- Position label -->
+        <!-- Position header -->
         <div class="card-position">
           <span class="position-num">{{ i + 1 }}</span>
           <span class="position-name">{{ row.position }}</span>
           <span class="vote-chip" [ngClass]="row.abstained ? 'chip-abstain' : 'chip-voted'">
-            <svg *ngIf="row.abstained" viewBox="0 0 16 16" fill="none" width="11" height="11">
-              <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/>
-              <line x1="5" y1="8" x2="11" y2="8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <svg *ngIf="row.abstained" viewBox="0 0 16 16" fill="none" width="10" height="10">
+              <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5" />
+              <line
+                x1="5"
+                y1="8"
+                x2="11"
+                y2="8"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
             </svg>
-            <svg *ngIf="!row.abstained" viewBox="0 0 16 16" fill="none" width="11" height="11">
-              <path d="M3 8l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <svg *ngIf="!row.abstained" viewBox="0 0 16 16" fill="none" width="10" height="10">
+              <path
+                d="M3 8l3 3 7-7"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
             </svg>
             {{ row.abstained ? 'Abstained' : 'Voted' }}
           </span>
         </div>
 
-        <!-- Abstained state -->
-        <div class="card-body abstain-body" *ngIf="row.abstained">
+        <!-- Abstained body -->
+        <div class="card-body" *ngIf="row.abstained">
           <div class="abstain-icon">
             <svg viewBox="0 0 24 24" fill="none" width="22" height="22">
-              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/>
-              <line x1="8" y1="12" x2="16" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7" />
+              <line
+                x1="7"
+                y1="12"
+                x2="17"
+                y2="12"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+              />
             </svg>
           </div>
           <div class="abstain-text">
@@ -108,35 +176,52 @@
           </div>
         </div>
 
-        <!-- Voted state -->
-        <div class="card-body cand-body" *ngIf="!row.abstained && row.candidate">
+        <!-- Voted body: [photo] [info flex:1] [check] -->
+        <div class="card-body" *ngIf="!row.abstained && row.candidate">
           <div class="cand-photo">
-            <img *ngIf="row.candidate.photo" [src]="row.candidate.photo" [alt]="row.candidate.name" />
-            <div *ngIf="!row.candidate.photo" class="cand-initials">{{ getInitials(row.candidate.name) }}</div>
+            <img
+              *ngIf="row.candidate.photo"
+              [src]="row.candidate.photo"
+              [alt]="row.candidate.name"
+            />
+            <div *ngIf="!row.candidate.photo" class="cand-initials">
+              {{ getInitials(row.candidate.name) }}
+            </div>
           </div>
+
           <div class="cand-info">
             <div class="cand-name">{{ row.candidate.name }}</div>
             <div class="cand-sub" *ngIf="row.candidate.party">{{ row.candidate.party }}</div>
             <div class="cand-meta" *ngIf="row.candidate.course">
-              {{ row.candidate.course }}<span *ngIf="row.candidate.year"> · {{ row.candidate.year }}</span>
+              {{ row.candidate.course
+              }}<ng-container *ngIf="row.candidate.year"> · {{ row.candidate.year }}</ng-container>
             </div>
           </div>
+
           <div class="voted-check">
-            <svg viewBox="0 0 20 20" fill="none" width="20" height="20">
-              <circle cx="10" cy="10" r="9" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.4"/>
-              <path d="M6 10l3 3 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <svg viewBox="0 0 20 20" fill="none" width="17" height="17">
+              <path
+                d="M4 10l4 4 8-8"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
             </svg>
           </div>
         </div>
 
-        <!-- Unknown candidate fallback -->
-        <div class="card-body cand-body" *ngIf="!row.abstained && !row.candidate">
+        <!-- Candidate not found -->
+        <div class="card-body" *ngIf="!row.abstained && !row.candidate">
           <div class="cand-info">
-            <div class="cand-name">Candidate record unavailable</div>
-            <div class="cand-sub">The candidate may have been removed</div>
+            <div class="cand-name" style="color: rgba(205, 217, 229, 0.4)">
+              Candidate record unavailable
+            </div>
+            <div class="cand-sub" style="color: rgba(205, 217, 229, 0.28)">
+              The candidate may have been removed
+            </div>
           </div>
         </div>
-
       </div>
     </div>
 
@@ -144,11 +229,16 @@
     <div class="details-footer">
       <button class="btn-outline" (click)="goBack()">
         <svg viewBox="0 0 18 18" fill="none" width="13" height="13">
-          <path d="M11 4L6 9l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path
+            d="M11 4L6 9l5 5"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
         </svg>
         Back to Elections
       </button>
     </div>
-
   </ng-container>
 </div>

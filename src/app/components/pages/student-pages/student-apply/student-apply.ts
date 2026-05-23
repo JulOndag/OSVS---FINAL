@@ -325,6 +325,33 @@ export class StudentApply implements OnInit, OnDestroy {
 
     this.submitting = true;
 
+    // ── DEDUP CHECK: block if someone with the same name+position is already
+    //    a candidate (approved) in this election, regardless of which account submitted.
+    this.svc
+      .checkCandidateExists(this.form.name, this.form.position, this.form.electionId)
+      .subscribe({
+        next: (existing) => {
+          if (existing) {
+            this.submitting = false;
+            Swal.fire({
+              icon: 'error',
+              title: 'Duplicate Candidate',
+              text: `"${this.form.name}" is already running as ${this.form.position} in this election. Duplicate candidacy is not allowed.`,
+              confirmButtonColor: '#ef4444',
+            });
+            return;
+          }
+
+          this._doSubmit(user);
+        },
+        error: () => {
+          this.submitting = false;
+          Swal.fire({ icon: 'error', title: 'Could not verify candidacy. Please try again.' });
+        },
+      });
+  }
+
+  private _doSubmit(user: any): void {
     const studentId = (user as any).studentId || user.id;
     const electionName = this.selectedElectionName;
 

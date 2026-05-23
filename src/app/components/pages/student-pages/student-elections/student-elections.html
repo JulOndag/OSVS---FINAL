@@ -34,108 +34,107 @@
   <!-- Election Cards -->
   <div class="elections-grid" *ngIf="!loading && elections.length > 0">
     <div class="election-card" *ngFor="let election of elections" [ngClass]="election.status">
-      <!-- Status badge -->
-      <div class="card-top">
-        <span
-          class="status-badge"
-          [class.badge-active]="election.status === 'active'"
-          [class.badge-upcoming]="election.status === 'upcoming'"
-          [class.badge-completed]="election.status === 'completed'"
-        >
-          <span class="status-dot"></span>
-          {{ getStatusLabel(election.status) }}
-        </span>
+      <!-- Top: status badge + chips -->
+      <div class="ec-top">
+        <div class="ec-status-row">
+          <span class="status-badge" [ngClass]="election.status">
+            <span class="dot"></span>
+            {{ getStatusLabel(election.status) }}
+          </span>
 
-        <span class="certified-badge" *ngIf="isCertified(election)">✅ Official</span>
+          <div class="ec-chips">
+            <span class="certified-chip" *ngIf="isCertified(election)">
+              <svg
+                width="11"
+                height="11"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+              >
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              Official
+            </span>
+            <span class="voted-chip" *ngIf="hasVotedIn(election)">
+              <svg
+                width="11"
+                height="11"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+              >
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              Voted
+            </span>
+          </div>
+        </div>
 
-        <span class="voted-chip" *ngIf="hasVotedIn(election)">
+        <!-- Title & description -->
+        <h2 class="ec-title">{{ election.name }}</h2>
+        <p class="ec-desc" *ngIf="election.description">{{ election.description }}</p>
+
+        <!-- Date & positions -->
+        <div class="ec-dates">
           <svg
-            width="11"
-            height="11"
+            width="12"
+            height="12"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="2.5"
+            stroke-width="2"
           >
-            <polyline points="20 6 9 17 4 12" />
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
           </svg>
-          Voted
-        </span>
-      </div>
-
-      <!-- Info -->
-      <div class="card-body">
-        <h2 class="election-name">{{ election.name }}</h2>
-        <p class="election-desc" *ngIf="election.description">{{ election.description }}</p>
-
-        <div class="election-meta">
-          <!-- ── DATE FIX: pipe ISO string into readable format ── -->
-          <div class="meta-row">
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <rect x="3" y="4" width="18" height="18" rx="2" />
-              <line x1="16" y1="2" x2="16" y2="6" />
-              <line x1="8" y1="2" x2="8" y2="6" />
-              <line x1="3" y1="10" x2="21" y2="10" />
-            </svg>
-            {{ election.startDate | date: 'MMM d, y · h:mm a' }} —
-            {{ election.endDate | date: 'MMM d, y · h:mm a' }}
-          </div>
-          <div class="meta-row">
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-            {{ election.totalPositions }} positions
-          </div>
+          {{ election.startDate | date: 'MMM d, y · h:mm a' }}
+          <span class="ec-sep">—</span>
+          {{ election.endDate | date: 'MMM d, y · h:mm a' }}
         </div>
 
-        <!-- Turnout bar -->
-        <div
-          class="turnout-wrap"
-          *ngIf="election.status !== 'upcoming' && election.totalVoters > 0"
-        >
-          <div class="turnout-label">
-            <span>Voter Turnout</span>
-            <span class="turnout-pct">
-              {{
-                election.totalVoters > 0
-                  ? ((election.voted / election.totalVoters) * 100 | number: '1.0-0')
-                  : 0
-              }}%
+        <!-- Stats row -->
+        <div class="ec-stats-row">
+          <div class="ec-stat">
+            <span class="s-val">{{ election.totalPositions }}</span>
+            <span class="s-lbl">Positions</span>
+          </div>
+          <div class="ec-stat" *ngIf="election.totalVoters > 0">
+            <span class="s-val">{{ election.totalVoters }}</span>
+            <span class="s-lbl">Total Voters</span>
+          </div>
+          <div class="ec-stat" *ngIf="election.status !== 'upcoming' && election.totalVoters > 0">
+            <span class="s-val">
+              {{ (election.voted / election.totalVoters) * 100 | number: '1.0-0' }}%
             </span>
+            <span class="s-lbl">Turnout</span>
           </div>
-          <div class="turnout-track">
-            <div
-              class="turnout-fill"
-              [style.width.%]="
-                election.totalVoters > 0 ? (election.voted / election.totalVoters) * 100 : 0
-              "
-            ></div>
-          </div>
-          <div class="turnout-sub">{{ election.voted }} of {{ election.totalVoters }} voters</div>
         </div>
       </div>
 
-      <!-- Action -->
-      <div class="card-footer">
+      <!-- Turnout progress bar -->
+      <div class="ec-progress" *ngIf="election.status !== 'upcoming' && election.totalVoters > 0">
+        <div class="ec-progress-label">
+          <span>Voter Turnout</span>
+          <span>{{ election.voted }} of {{ election.totalVoters }}</span>
+        </div>
+        <div class="ec-progress-track">
+          <div
+            class="ec-progress-fill"
+            [style.width.%]="
+              election.totalVoters > 0 ? (election.voted / election.totalVoters) * 100 : 0
+            "
+          ></div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="ec-actions">
         <!-- ACTIVE + not yet voted → Vote Now -->
-        <button class="btn-vote" *ngIf="canVote(election)" (click)="goToBallot(election)">
+        <button class="btn-primary" *ngIf="canVote(election)" (click)="goToBallot(election)">
           <svg
             width="14"
             height="14"
@@ -152,8 +151,8 @@
 
         <!-- ACTIVE + already voted → View Details -->
         <button
-          class="btn-view-details"
-          *ngIf="hasVotedIn(election)"
+          class="btn-secondary"
+          *ngIf="election.status === 'active' && hasVotedIn(election)"
           (click)="goToDetails(election)"
         >
           <svg
@@ -187,8 +186,8 @@
         </button>
 
         <!-- COMPLETED -->
-        <div class="completed-actions" *ngIf="election.status === 'completed'">
-          <button class="btn-completed" disabled>
+        <ng-container *ngIf="election.status === 'completed'">
+          <button class="btn-disabled" disabled>
             <svg
               width="14"
               height="14"
@@ -202,7 +201,7 @@
             Election Closed
           </button>
 
-          <button class="btn-view-details" (click)="goToDetails(election)">
+          <button class="btn-secondary" (click)="goToDetails(election)">
             <svg
               width="14"
               height="14"
@@ -217,7 +216,7 @@
             View My Votes
           </button>
 
-          <!-- Only shows after admin certifies -->
+          <!-- Only after admin certifies -->
           <button class="btn-results" *ngIf="isCertified(election)" (click)="openHistory(election)">
             <svg
               width="14"
@@ -231,9 +230,9 @@
               <line x1="12" y1="20" x2="12" y2="4" />
               <line x1="6" y1="20" x2="6" y2="14" />
             </svg>
-            View Official Results
+            Official Results
           </button>
-        </div>
+        </ng-container>
       </div>
     </div>
   </div>

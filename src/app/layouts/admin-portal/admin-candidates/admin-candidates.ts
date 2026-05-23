@@ -30,6 +30,15 @@ const ORGANIZATIONS = Object.keys(POSITIONS);
 const COURSES = ['BSIT', 'BSTCM', 'BSEMT', 'BSCS', 'BSEd', 'BSED', 'BSN', 'Other'];
 const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
 
+// ── Stable dedup key: one card per student per election ──────
+function dedupKey(c: any): string | null {
+  const studentId = c['studentId'] as string | undefined;
+  const electionId = c['electionId'] as string | undefined;
+  if (studentId && electionId) return `${electionId}__${studentId}`;
+  // Fallback for manually-registered candidates that have no studentId
+  return null;
+}
+
 @Component({
   selector: 'app-admin-candidates',
   standalone: true,
@@ -90,7 +99,6 @@ export class AdminCandidates implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    // ── FIX: wait for Firebase Auth before loading data ──
     this.auth.authReady$.pipe(take(1)).subscribe(() => {
       this.loading = true;
       this.loadingApps = true;
@@ -114,8 +122,25 @@ export class AdminCandidates implements OnInit, OnDestroy {
     this.appSub?.unsubscribe();
   }
 
+  // ── Dedup helper ──────────────────────────────────────────────
+  // Collapses duplicates by studentId+electionId (stable key).
+  // Manually-registered candidates (no studentId) always pass through.
+  private dedupCandidates(
+    list: (Candidate & { electionId?: string; organization?: string })[],
+  ): typeof list {
+    const seen = new Set<string>();
+    return list.filter((c) => {
+      const key = dedupKey(c);
+      if (!key) return true; // manual — always show
+      if (seen.has(key)) return false; // duplicate — skip
+      seen.add(key);
+      return true;
+    });
+  }
+
+  // ── Filtered views ────────────────────────────────────────────
   get filteredCandidates() {
-    return this.candidates.filter((c) => {
+    return this.dedupCandidates(this.candidates).filter((c) => {
       const matchStatus = this.filterStatus === 'all' || c.status === this.filterStatus;
       const matchOrg = !this.filterOrg || (c as any).organization === this.filterOrg;
       const matchElection = !this.filterElection || (c as any).electionId === this.filterElection;
@@ -125,27 +150,35 @@ export class AdminCandidates implements OnInit, OnDestroy {
       return matchStatus && matchOrg && matchElection && matchSearch;
     });
   }
+
   get filteredApplications(): Application[] {
     return this.appFilter === 'all'
       ? this.applications
       : this.applications.filter((a) => a.status === this.appFilter);
   }
+
+  // ── Stat counts (deduped, unfiltered) ─────────────────────────
+  private get dedupedAll() {
+    return this.dedupCandidates(this.candidates);
+  }
+
   get totalCount() {
-    return this.candidates.length;
+    return this.dedupedAll.length;
   }
   get approvedCount() {
-    return this.candidates.filter((c) => c.status === 'approved').length;
+    return this.dedupedAll.filter((c) => c.status === 'approved').length;
   }
   get pendingCount() {
-    return this.candidates.filter((c) => c.status === 'pending').length;
+    return this.dedupedAll.filter((c) => c.status === 'pending').length;
   }
   get disqualifiedCount() {
-    return this.candidates.filter((c) => c.status === 'disqualified').length;
+    return this.dedupedAll.filter((c) => c.status === 'disqualified').length;
   }
   get pendingAppCount() {
     return this.applications.filter((a) => a.status === 'pending').length;
   }
 
+  // ── Helpers ───────────────────────────────────────────────────
   electionName(id: string): string {
     return this.elections.find((e) => e.id === id)?.name ?? '—';
   }
@@ -190,6 +223,7 @@ export class AdminCandidates implements OnInit, OnDestroy {
   get selectedElection(): Election | null {
     return this.elections.find((e) => e.id === this.form.electionId) ?? null;
   }
+
   get candidatesInSlot() {
     if (!this.form.electionId || !this.form.organization) return [];
     return this.candidates.filter(
@@ -262,7 +296,6 @@ export class AdminCandidates implements OnInit, OnDestroy {
     this.selectedApplication = null;
     this.showModal = false;
   }
-
   emptyForm() {
     return {
       name: '',
@@ -282,6 +315,7 @@ export class AdminCandidates implements OnInit, OnDestroy {
     this.form = { ...this.emptyForm(), electionId: this.form.electionId };
   }
 
+  // ── Save ──────────────────────────────────────────────────────
   save(): void {
     if (this.saving) return;
     if (!this.form.name.trim()) {
@@ -315,49 +349,56 @@ export class AdminCandidates implements OnInit, OnDestroy {
       });
       return;
     }
+
     this.saving = true;
-    this.svc
-      .addCandidate({
-        name: this.form.name.trim(),
-        position: this.form.position,
-        party: this.form.party.trim(),
-        photo: '',
-        votes: 0,
-        bio: this.form.bio.trim(),
-        course: this.form.course,
-        year: this.form.year,
-        status: 'approved',
-        organization: this.form.organization,
-        electionId: this.form.electionId,
-        applicationId: this.selectedApplication?.id ?? '',
-      } as any)
-      .subscribe({
-        next: () => {
-          this.svc
-            .addAuditLog({
-              action: 'CANDIDATE_REGISTERED',
-              performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
-              details: `Registered ${this.form.name.trim()} as ${this.form.position}`,
-              createdAt: new Date().toISOString(),
-            })
-            .subscribe();
-          this.saving = false;
-          this.closeModal();
-          Swal.fire({
-            icon: 'success',
-            title: 'Candidate Registered!',
-            html: `<b>${this.form.name.trim()}</b> added as <b>${this.form.position}</b>`,
-            timer: 1800,
-            showConfirmButton: false,
-          });
-        },
-        error: (err) => {
-          this.saving = false;
-          Swal.fire({ icon: 'error', title: 'Error', text: err.message });
-        },
-      });
+
+    const doWrite = this.selectedApplication
+      ? this.svc.addCandidateFromApplication(this.selectedApplication, {
+          photo: (this.selectedApplication as any).photoUrl || this.selectedApplication.photo || '',
+        })
+      : this.svc.addCandidate({
+          name: this.form.name.trim(),
+          position: this.form.position,
+          party: this.form.party.trim(),
+          photo: '',
+          votes: 0,
+          bio: this.form.bio.trim(),
+          course: this.form.course,
+          year: this.form.year,
+          status: 'approved',
+          organization: this.form.organization,
+          electionId: this.form.electionId,
+          applicationId: '',
+        } as any);
+
+    doWrite.subscribe({
+      next: () => {
+        this.svc
+          .addAuditLog({
+            action: 'CANDIDATE_REGISTERED',
+            performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
+            details: `Registered ${this.form.name.trim()} as ${this.form.position}`,
+            createdAt: new Date().toISOString(),
+          })
+          .subscribe();
+        this.saving = false;
+        this.closeModal();
+        Swal.fire({
+          icon: 'success',
+          title: 'Candidate Registered!',
+          html: `<b>${this.form.name.trim()}</b> added as <b>${this.form.position}</b>`,
+          timer: 1800,
+          showConfirmButton: false,
+        });
+      },
+      error: (err) => {
+        this.saving = false;
+        Swal.fire({ icon: 'error', title: 'Error', text: err.message });
+      },
+    });
   }
 
+  // ── Status change ─────────────────────────────────────────────
   setStatus(
     c: Candidate & { electionId?: string; organization?: string },
     status: 'approved' | 'disqualified',
@@ -395,6 +436,7 @@ export class AdminCandidates implements OnInit, OnDestroy {
     });
   }
 
+  // ── Archive ───────────────────────────────────────────────────
   archive(c: Candidate): void {
     if (this.archivingId === c.id) return;
     Swal.fire({
@@ -428,6 +470,7 @@ export class AdminCandidates implements OnInit, OnDestroy {
     });
   }
 
+  // ── Approve Application ───────────────────────────────────────
   approveApplication(app: Application): void {
     if (this.approvingId === app.id) return;
     Swal.fire({
@@ -460,7 +503,7 @@ export class AdminCandidates implements OnInit, OnDestroy {
                 .addAuditLog({
                   action: 'CANDIDATE_APPROVED',
                   performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
-                  details: `Approved ${app.name} for ${app.position} — candidate doc created`,
+                  details: `Approved ${app.name} for ${app.position} — candidate doc upserted`,
                   targetId: app.id,
                   createdAt: new Date().toISOString(),
                 })
@@ -486,6 +529,7 @@ export class AdminCandidates implements OnInit, OnDestroy {
     });
   }
 
+  // ── Reject Application ────────────────────────────────────────
   rejectApplication(app: Application): void {
     if (this.rejectingId === app.id) return;
     Swal.fire({

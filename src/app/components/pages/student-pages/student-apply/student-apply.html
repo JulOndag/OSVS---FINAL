@@ -1,4 +1,5 @@
 <div class="apply-page">
+  <!-- ── Header ── -->
   <div class="apply-header">
     <div class="apply-eyebrow">
       <span class="eyebrow-dot"></span>
@@ -7,7 +8,7 @@
     <p>Submit your candidacy and let your voice shape the future of the student body.</p>
   </div>
 
-  <!-- STEPS BAR -->
+  <!-- ── Steps Bar ── -->
   <div class="steps-bar">
     <div class="step" [class.active]="currentStep >= 1" [class.done]="currentStep > 1">
       <div class="step-circle">
@@ -92,8 +93,26 @@
   ══════════════════════════════════════════════════════ -->
   <div class="step-card" *ngIf="currentStep === 1">
     <div class="step-card-header">
-      <h2>Candidate Profile</h2>
-      <p>Fill in your personal and candidacy details</p>
+      <div class="card-head-left">
+        <div class="card-icon">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+        </div>
+        <div>
+          <h2>Candidate Profile</h2>
+          <p>Fill in your personal and candidacy details</p>
+        </div>
+      </div>
+      <span class="step-count">Step 1 of 3</span>
     </div>
 
     <div class="step-card-body">
@@ -112,37 +131,43 @@
       <!-- Photo Upload -->
       <div class="form-group">
         <label>Candidate Photo</label>
-        <div class="photo-upload-wrap">
+        <div class="photo-row">
           <div class="photo-preview" *ngIf="photoPreview">
             <img [src]="photoPreview" alt="Photo preview" />
             <button class="btn-remove-photo" (click)="removePhoto()" type="button">✕</button>
           </div>
-          <div class="photo-placeholder" *ngIf="!photoPreview">
-            <div class="photo-initial">{{ getInitial(form.name) }}</div>
+          <div class="photo-circle" *ngIf="!photoPreview">
+            <div class="photo-placeholder">
+              <div class="photo-initial">{{ getInitial(form.name) }}</div>
+            </div>
           </div>
-          <div class="photo-upload-actions">
-            <label class="btn-upload" for="photoInput">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="17 8 12 3 7 8" />
-                <line x1="12" y1="3" x2="12" y2="15" />
-              </svg>
-              Upload Photo
-            </label>
-            <input
-              id="photoInput"
-              type="file"
-              accept="image/*"
-              (change)="onPhotoSelected($event)"
-              style="display: none"
-            />
+          <div class="photo-upload-info">
+            <h4>Upload a clear headshot</h4>
+            <p>JPG or PNG, max 5 MB. Square photos work best.</p>
+            <div class="photo-upload-actions">
+              <label class="btn-upload" for="photoInput">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                Upload Photo
+              </label>
+              <input
+                id="photoInput"
+                type="file"
+                accept="image/*"
+                (change)="onPhotoSelected($event)"
+                style="display: none"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -220,8 +245,28 @@
   ══════════════════════════════════════════════════════ -->
   <div class="step-card" *ngIf="currentStep === 2">
     <div class="step-card-header">
-      <h2>Your Platform</h2>
-      <p>Tell voters what you stand for and what you'll do if elected</p>
+      <div class="card-head-left">
+        <div class="card-icon">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" y1="13" x2="8" y2="13" />
+            <line x1="16" y1="17" x2="8" y2="17" />
+          </svg>
+        </div>
+        <div>
+          <h2>Your Platform</h2>
+          <p>Tell voters what you stand for and what you'll do if elected</p>
+        </div>
+      </div>
+      <span class="step-count">Step 2 of 3</span>
     </div>
 
     <div class="step-card-body">
@@ -287,8 +332,26 @@
   ══════════════════════════════════════════════════════ -->
   <div class="step-card" *ngIf="currentStep === 3">
     <div class="step-card-header">
-      <h2>Eligibility Requirements</h2>
-      <p>Confirm you meet all requirements to run for office</p>
+      <div class="card-head-left">
+        <div class="card-icon">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+          </svg>
+        </div>
+        <div>
+          <h2>Eligibility Requirements</h2>
+          <p>Confirm you meet all requirements to run for office</p>
+        </div>
+      </div>
+      <span class="step-count">Step 3 of 3</span>
     </div>
 
     <div class="step-card-body">
@@ -502,7 +565,7 @@
           [class.success-icon-approved]="liveApplicationStatus === 'approved'"
           [class.success-icon-rejected]="liveApplicationStatus === 'rejected'"
         >
-          <!-- Approved icon -->
+          <!-- Approved -->
           <svg
             *ngIf="liveApplicationStatus === 'approved'"
             width="34"
@@ -515,7 +578,7 @@
             <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
             <polyline points="22 4 12 14.01 9 11.01" />
           </svg>
-          <!-- Rejected icon -->
+          <!-- Rejected -->
           <svg
             *ngIf="liveApplicationStatus === 'rejected'"
             width="34"
@@ -529,7 +592,7 @@
             <line x1="15" y1="9" x2="9" y2="15" />
             <line x1="9" y1="9" x2="15" y2="15" />
           </svg>
-          <!-- Pending icon -->
+          <!-- Pending -->
           <svg
             *ngIf="liveApplicationStatus === 'pending'"
             width="34"
@@ -545,7 +608,6 @@
         </div>
       </div>
 
-      <!-- Dynamic badge -->
       <div
         class="success-badge"
         [class.badge-approved]="liveApplicationStatus === 'approved'"
@@ -599,7 +661,6 @@
         <div class="summary-list">
           <div class="summary-item">
             <span class="summary-label">Election</span>
-            <!-- FIX 1: shows name, not raw ID -->
             <span class="summary-value">{{
               submittedData?.electionName || submittedData?.electionId || 'N/A'
             }}</span>
@@ -630,7 +691,6 @@
           </div>
           <div class="summary-item">
             <span class="summary-label">Status</span>
-            <!-- FIX 2: live dynamic status — never hardcoded -->
             <span
               class="summary-status"
               [class.status-approved]="liveApplicationStatus === 'approved'"

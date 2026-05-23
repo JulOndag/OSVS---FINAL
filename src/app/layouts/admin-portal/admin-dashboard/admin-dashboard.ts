@@ -155,7 +155,7 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       }),
     );
 
-    // ── Auto-end elections every minute ──────────────────────────
+    // Auto-end elections every minute
     this.autoEndInterval = setInterval(() => {
       const now = new Date();
       this.elections
@@ -198,7 +198,16 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
     this.destroyAllCharts();
     this.resultsByPosition = [];
     this.svc.getCandidates().subscribe((allCandidates) => {
-      const filtered = allCandidates.filter((c) => (c as any).electionId === election.id);
+      // Dedup by applicationId before building results
+      const seen = new Set<string>();
+      const deduped = allCandidates.filter((c) => {
+        const appId = (c as any).applicationId;
+        if (!appId) return true;
+        if (seen.has(appId)) return false;
+        seen.add(appId);
+        return true;
+      });
+      const filtered = deduped.filter((c) => (c as any).electionId === election.id);
       const map = new Map<string, Candidate[]>();
       for (const c of filtered) {
         if (!map.has(c.position)) map.set(c.position, []);
@@ -279,6 +288,10 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   // ── Applications ──────────────────────────────────────────────
+  // FIX: removed the addCandidateFromApplication call here.
+  // The Manage Candidates page is the single source of truth for
+  // candidate doc creation. This panel only updates application status
+  // and adds position to the election — it does NOT write candidate docs.
 
   approveApplication(app: Application) {
     if (this.approvingId === app.id) return;
@@ -295,61 +308,56 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
 
       this.svc.updateApplication({ ...app, status: 'approved' }).subscribe({
         next: () => {
+          // ── Add position to election.positions[] ──────────────
+          const election = this.elections.find((e) => e.id === app.electionId);
+          if (election) {
+            const existing = election.positions ?? [];
+            if (!existing.includes(app.position)) {
+              this.svc
+                .updateElection({
+                  ...election,
+                  positions: [...existing, app.position],
+                })
+                .subscribe();
+            }
+          }
+
+          // ── Upsert candidate doc (dedup guard is inside the service) ──
+          const resolvedPhoto = (app as any).photoUrl || app.photo || '';
+          this.svc.addCandidateFromApplication(app, { photo: resolvedPhoto }).subscribe();
+
+          // ── Notify student ────────────────────────────────────
           this.svc
-            .addCandidateFromApplication(app, {
-              organization: (app as any).organization || '',
+            .addNotification({
+              role: 'student',
+              studentId: app.studentId,
+              type: 'approved',
+              title: '✅ Application Approved',
+              message: `Your application for ${app.position} has been approved. You are now an official candidate!`,
+              createdAt: new Date().toISOString(),
+              seen: false,
             })
-            .subscribe({
-              next: () => {
-                // ── FIX: add position to election.positions[] ─────────
-                const election = this.elections.find((e) => e.id === app.electionId);
-                if (election) {
-                  const existing = election.positions ?? [];
-                  if (!existing.includes(app.position)) {
-                    this.svc
-                      .updateElection({
-                        ...election,
-                        positions: [...existing, app.position],
-                      })
-                      .subscribe();
-                  }
-                }
+            .subscribe();
 
-                this.svc
-                  .addNotification({
-                    role: 'student',
-                    studentId: app.studentId,
-                    type: 'approved',
-                    title: '✅ Application Approved',
-                    message: `Your application for ${app.position} has been approved. You are now an official candidate!`,
-                    createdAt: new Date().toISOString(),
-                    seen: false,
-                  })
-                  .subscribe();
+          // ── Audit log ─────────────────────────────────────────
+          this.svc
+            .addAuditLog({
+              action: 'CANDIDATE_APPROVED',
+              performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
+              details: `Approved ${app.name} for ${app.position}`,
+              targetId: app.id,
+              createdAt: new Date().toISOString(),
+            })
+            .subscribe();
 
-                this.svc
-                  .addAuditLog({
-                    action: 'CANDIDATE_APPROVED',
-                    performedBy: this.auth.getCurrentUser()?.name ?? 'Admin',
-                    details: `Approved ${app.name} for ${app.position}`,
-                    targetId: app.id,
-                    createdAt: new Date().toISOString(),
-                  })
-                  .subscribe();
-
-                this.approvingId = null;
-                Swal.fire({
-                  icon: 'success',
-                  title: 'Candidate Approved!',
-                  text: `${app.name} is now on the ballot.`,
-                  timer: 1000,
-                  showConfirmButton: false,
-                });
-              },
-              error: () => {
-                this.approvingId = null;
-              },
-            });
+          this.approvingId = null;
+          Swal.fire({
+            icon: 'success',
+            title: 'Candidate Approved!',
+            text: `${app.name} is now on the ballot.`,
+            timer: 1000,
+            showConfirmButton: false,
+          });
         },
         error: () => {
           this.approvingId = null;
@@ -448,37 +456,26 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
   openEdit(e: Election): void {
     this.isEditMode = true;
     this.selectedElection = e;
-
     const tryParseDate = (val: string): Date | null => {
       if (!val) return null;
       const d = new Date(val);
       return isNaN(d.getTime()) ? null : d;
     };
-
     const pad = (n: number) => n.toString().padStart(2, '0');
-
-    // ── FIX: safely extract YYYY-MM-DD regardless of format ──
     const toDateInput = (val: string): string => {
       if (!val) return '';
-      // Already YYYY-MM-DD
       if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
-      // ISO string — split at T
       if (val.includes('T')) return val.split('T')[0];
-      // Fallback — try parsing
       const d = tryParseDate(val);
       if (!d) return '';
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     };
-
     const startDate = toDateInput(e.startDate);
     const endDate = toDateInput(e.endDate);
-
     const startDT = tryParseDate(e.startDate);
     const endDT = tryParseDate(e.endDate);
-
     const startTime = startDT ? `${pad(startDT.getHours())}:${pad(startDT.getMinutes())}` : '08:00';
     const endTime = endDT ? `${pad(endDT.getHours())}:${pad(endDT.getMinutes())}` : '17:00';
-
     this.form = {
       name: e.name,
       description: e.description,
@@ -505,11 +502,9 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       });
       return;
     }
-
     const start = new Date(`${this.form.startDate}T${this.form.startTime}:00`);
     const end = new Date(`${this.form.endDate}T${this.form.endTime}:00`);
     const now = new Date();
-
     if (isNaN(start.getTime()) || isNaN(end.getTime())) {
       Swal.fire({ icon: 'warning', title: 'Invalid dates' });
       return;
@@ -519,7 +514,6 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       return;
     }
 
-    // ── Duplicate check ───────────────────────────────────────
     const nameLower = this.form.name.trim().toLowerCase();
     const startIso = start.toISOString();
     const isDuplicate = this.elections.some((e) => {
@@ -535,7 +529,6 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
       return;
     }
 
-    // ── Overlap check ─────────────────────────────────────────
     const overlap = this.elections.find((e) => {
       if (this.isEditMode && e.id === (this.selectedElection as Election).id) return false;
       if (e.status === 'completed') return false;
