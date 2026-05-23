@@ -1,24 +1,83 @@
-$blue-900: #0d1f4e;
-$blue-700: #1e3fa0;
-$blue-600: #2952cc;
-$blue-500: #3b6ef0;
-$blue-100: #e8eeff;
-$blue-50:  #f0f4ff;
-$surface:  #ffffff;
-$bg:       #f4f6fb;
-$border:   #e4e9f5;
-$text:     #0d1f4e;
-$muted:    #7a89b0;
+// ═══════════════════════════════════════════════════
+// Theme E — Steel Teal
+// ═══════════════════════════════════════════════════
+$bg-base: #0a1628;
+$bg-surface: #0d1f2d;
+$bg-raised: #0f2535;
+$bg-hover: #132c3e;
+$border: rgba(0, 212, 170, 0.1);
+$border-s: rgba(255, 255, 255, 0.06);
+$teal: #00d4aa;
+$teal-dk: #00b891;
+$teal-dim: rgba(0, 212, 170, 0.15);
+$text: #cdd9e5;
+$text-dim: rgba(205, 217, 229, 0.5);
+$text-sub: rgba(205, 217, 229, 0.3);
+$amber: #f59e0b;
+$blue: #3b82f6;
+$purple: #8b5cf6;
+$red: #ef4444;
+$green: #22c55e;
+// Remap legacy tokens
+$blue-900: $bg-base;
+$blue-700: $bg-hover;
+$blue-600: $teal;
+$blue-500: $teal;
+$blue-100: rgba(0, 212, 170, 0.12);
+$blue-50: rgba(0, 212, 170, 0.06);
+$surface: $bg-surface;
+$bg: $bg-base;
+$muted: $text-dim;
+$navy: $bg-base;
+$primary: $teal;
+$success: $green;
+$danger: $red;
+$text-dark: $text;
+$text-light: $text-dim;
+$bg-light: $bg-raised;
+$border-color: $border;
+$navy-dk: $bg-base;
+$ink: $text;
+$ink-2: $text-dim;
+$ink-3: $text-sub;
+$ink-4: rgba(205, 217, 229, 0.15);
+$page-bg: $bg-base;
+$accent: $teal;
+$accent-dark: $teal-dk;
+$green-bg: rgba(34, 197, 94, 0.15);
+$amber-bg: rgba(245, 158, 11, 0.15);
+$red-bg: rgba(239, 68, 68, 0.15);
+$purple-bg: rgba(139, 92, 246, 0.15);
+$teal-bg: rgba(0, 212, 170, 0.12);
+$maroon: $bg-base;
+$maroon-light: $bg-hover;
+$maroon-50: $bg-raised;
+$maroon-100: $text-dim;
+$blue-50: rgba(0, 212, 170, 0.06);
+$blue-100: rgba(0, 212, 170, 0.12);
 $r: 10px;
+$r-lg: 18px;
 
 .settings-page {
-  display: flex; flex-direction: column; gap: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
   font-family: 'Inter', 'Segoe UI', sans-serif;
 }
 
 .page-header {
-  h1 { font-size: 20px; font-weight: 650; color: $text; margin: 0 0 3px; letter-spacing: -0.01em; }
-  .page-sub { font-size: 12.5px; color: $muted; margin: 0; }
+  h1 {
+    font-size: 20px;
+    font-weight: 650;
+    color: $text;
+    margin: 0 0 3px;
+    letter-spacing: -0.01em;
+  }
+  .page-sub {
+    font-size: 12.5px;
+    color: $muted;
+    margin: 0;
+  }
 }
 
 // ── Layout ────────────────────────────────────────────────────
@@ -31,29 +90,61 @@ $r: 10px;
 
 // ── Nav ───────────────────────────────────────────────────────
 .settings-nav {
-  display: flex; flex-direction: column; gap: 2px;
-  background: $surface; border: 1px solid $border;
-  border-radius: $r; padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: $r;
+  padding: 8px;
 }
 
 .snav-item {
-  display: flex; align-items: center; gap: 9px;
-  padding: 9px 11px; border-radius: 7px;
-  font-size: 13px; font-weight: 500; color: $muted;
-  background: none; border: none; cursor: pointer;
-  font-family: inherit; transition: background 0.13s, color 0.13s;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: $muted;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  transition:
+    background 0.13s,
+    color 0.13s;
   text-align: left;
 
-  svg { opacity: 0.65; flex-shrink: 0; transition: opacity 0.13s; }
+  svg {
+    opacity: 0.65;
+    flex-shrink: 0;
+    transition: opacity 0.13s;
+  }
 
-  &:hover { background: $blue-50; color: $blue-700; svg { opacity: 1; } }
-  &.active { background: $blue-600; color: #fff; svg { opacity: 1; } }
+  &:hover {
+    background: $blue-50;
+    color: $blue-700;
+    svg {
+      opacity: 1;
+    }
+  }
+  &.active {
+    background: $blue-600;
+    color: #fff;
+    svg {
+      opacity: 1;
+    }
+  }
 }
 
 // ── Panel ─────────────────────────────────────────────────────
 .panel {
-  background: $surface; border: 1px solid $border;
-  border-radius: $r; overflow: hidden;
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: $r;
+  overflow: hidden;
 }
 
 .panel-head {
@@ -61,26 +152,53 @@ $r: 10px;
   border-bottom: 1px solid $border;
   background: $bg;
 
-  h2 { font-size: 14px; font-weight: 650; color: $text; margin: 0 0 3px; }
-  p  { font-size: 12px; color: $muted; margin: 0; }
+  h2 {
+    font-size: 14px;
+    font-weight: 650;
+    color: $text;
+    margin: 0 0 3px;
+  }
+  p {
+    font-size: 12px;
+    color: $muted;
+    margin: 0;
+  }
 }
 
 // ── Avatar Row ────────────────────────────────────────────────
 .avatar-row {
-  display: flex; align-items: center; gap: 14px;
-  padding: 18px 22px; border-bottom: 1px solid $border;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 22px;
+  border-bottom: 1px solid $border;
 }
 
 .big-avatar {
-  width: 48px; height: 48px; border-radius: 10px;
-  background: $blue-600; color: #fff;
-  font-size: 20px; font-weight: 650;
-  display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0; letter-spacing: 0.02em;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: $blue-600;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: 0.02em;
 }
 
-.avatar-name { font-size: 14px; font-weight: 600; color: $text; }
-.avatar-role { font-size: 12px; color: $muted; margin-top: 2px; }
+.avatar-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: $text;
+}
+.avatar-role {
+  font-size: 12px;
+  color: $muted;
+  margin-top: 2px;
+}
 
 // ── Field Grid ────────────────────────────────────────────────
 .field-grid {
@@ -90,88 +208,149 @@ $r: 10px;
   padding: 20px 22px;
 
   .field-group {
-    display: flex; flex-direction: column; gap: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
 
-    &.full { grid-column: 1 / -1; }
+    &.full {
+      grid-column: 1 / -1;
+    }
 
     label {
-      font-size: 11.5px; font-weight: 500; color: $muted;
-      text-transform: uppercase; letter-spacing: 0.04em;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: $muted;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
 
     input {
-      padding: 8px 11px; border-radius: 7px;
-      border: 1px solid $border; font-size: 13px;
-      color: $text; background: $surface; outline: none;
-      font-family: inherit; transition: border-color 0.14s, box-shadow 0.14s;
+      padding: 8px 11px;
+      border-radius: 7px;
+      border: 1px solid $border;
+      font-size: 13px;
+      color: $text;
+      background: $surface;
+      outline: none;
+      font-family: inherit;
+      transition:
+        border-color 0.14s,
+        box-shadow 0.14s;
 
       &:focus {
         border-color: $blue-500;
-        box-shadow: 0 0 0 3px rgba(59,110,240,0.1);
+        box-shadow: 0 0 0 3px rgba(59, 110, 240, 0.1);
       }
-      &::placeholder { color: #a8b3cc; }
+      &::placeholder {
+        color: #a8b3cc;
+      }
     }
   }
 }
 
 // ── Toggle Row ────────────────────────────────────────────────
 .toggle-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 14px 22px; border-top: 1px solid $border;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 22px;
+  border-top: 1px solid $border;
 
-  .toggle-info { flex: 1; }
-  .toggle-label { font-size: 13px; font-weight: 500; color: $text; }
-  .toggle-sub   { font-size: 12px; color: $muted; margin-top: 2px; }
+  .toggle-info {
+    flex: 1;
+  }
+  .toggle-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: $text;
+  }
+  .toggle-sub {
+    font-size: 12px;
+    color: $muted;
+    margin-top: 2px;
+  }
 }
 
 .toggle-switch {
-  position: relative; display: inline-flex; align-items: center;
-  cursor: pointer; flex-shrink: 0;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
 
-  input { opacity: 0; width: 0; height: 0; position: absolute; }
+  input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+  }
 
   .slider {
     display: block;
-    width: 38px; height: 22px; border-radius: 11px;
-    background: $border; transition: background 0.2s;
+    width: 38px;
+    height: 22px;
+    border-radius: 11px;
+    background: $border;
+    transition: background 0.2s;
     position: relative;
 
     &::after {
       content: '';
       position: absolute;
-      top: 3px; left: 3px;
-      width: 16px; height: 16px;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      background: #0d1f2d;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
       transition: transform 0.2s;
     }
   }
 
   input:checked + .slider {
     background: $blue-600;
-    &::after { transform: translateX(16px); }
+    &::after {
+      transform: translateX(16px);
+    }
   }
 }
 
 // ── Panel Footer ──────────────────────────────────────────────
 .panel-foot {
-  display: flex; justify-content: flex-end;
+  display: flex;
+  justify-content: flex-end;
   padding: 14px 22px;
   border-top: 1px solid $border;
   background: $bg;
 }
 
 .btn-save {
-  background: $blue-600; color: #fff; border: none;
-  padding: 9px 22px; border-radius: 7px;
-  font-size: 13px; font-weight: 500; cursor: pointer;
-  font-family: inherit; transition: background 0.14s;
-  &:hover { background: $blue-700; }
+  background: $blue-600;
+  color: #fff;
+  border: none;
+  padding: 9px 22px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.14s;
+  &:hover {
+    background: $blue-700;
+  }
 }
 
 @media (max-width: 640px) {
-  .settings-layout { grid-template-columns: 1fr; }
-  .settings-nav { flex-direction: row; overflow-x: auto; }
-  .field-grid { grid-template-columns: 1fr; }
+  .settings-layout {
+    grid-template-columns: 1fr;
+  }
+  .settings-nav {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .field-grid {
+    grid-template-columns: 1fr;
+  }
 }

@@ -1,18 +1,37 @@
-$blue-900: #0d1f4e;
-$blue-700: #1e3fa0;
-$blue-600: #2952cc;
-$blue-500: #3b6ef0;
-$blue-100: #e8eeff;
-$blue-50:  #f0f4ff;
-$surface:  #ffffff;
-$bg:       #f4f6fb;
-$border:   #e4e9f5;
-$text:     #0d1f4e;
-$muted:    #7a89b0;
-$green:    #16a34a; $green-bg: #f0fdf4;
-$amber:    #d97706; $amber-bg: #fffbeb;
-$red:      #dc2626; $red-bg:   #fef2f2;
-$purple:   #7c3aed; $purple-bg: #f5f3ff;
+// ═══════════════════════════════════════════════════
+// Theme E — Steel Teal · ELECOM Notifications
+// ═══════════════════════════════════════════════════
+$bg-base: #0a1628;
+$bg-surface: #0d1f2d;
+$bg-raised: #0f2535;
+$bg-hover: #132c3e;
+$border: rgba(0, 212, 170, 0.1);
+$border-s: rgba(255, 255, 255, 0.06);
+$teal: #00d4aa;
+$teal-dk: #00b891;
+$text: #cdd9e5;
+$text-dim: rgba(205, 217, 229, 0.5);
+$text-sub: rgba(205, 217, 229, 0.3);
+$amber: #f59e0b;
+$blue: #3b82f6;
+$purple: #8b5cf6;
+$red: #ef4444;
+$green: #22c55e;
+
+// Remap legacy tokens
+$blue-900: $bg-base;
+$blue-700: $bg-hover;
+$blue-600: $teal;
+$blue-500: $teal;
+$blue-100: rgba(0, 212, 170, 0.12);
+$blue-50: rgba(0, 212, 170, 0.06);
+$surface: $bg-surface;
+$bg: $bg-base;
+$muted: $text-dim;
+$green-bg: rgba(34, 197, 94, 0.15);
+$amber-bg: rgba(245, 158, 11, 0.15);
+$red-bg: rgba(239, 68, 68, 0.15);
+$purple-bg: rgba(139, 92, 246, 0.15);
 $r: 10px;
 
 .notif-page {
@@ -80,7 +99,10 @@ $r: 10px;
   background: $surface;
   color: $muted;
   font-family: inherit;
-  transition: background 0.14s, color 0.14s, border-color 0.14s;
+  transition:
+    background 0.14s,
+    color 0.14s,
+    border-color 0.14s;
 
   &:hover {
     background: $blue-50;
@@ -116,11 +138,16 @@ $r: 10px;
   border-radius: $r;
   color: $muted;
 
-  p { font-size: 13px; margin: 0; }
+  p {
+    font-size: 13px;
+    margin: 0;
+  }
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .spin {
@@ -146,13 +173,26 @@ $r: 10px;
   position: relative;
   transition: background 0.12s;
 
-  &:first-child { border-radius: $r $r 0 0; }
-  &:last-child  { border-radius: 0 0 $r $r; }
-  &:only-child  { border-radius: $r; }
-  & + &         { border-top: none; }
+  &:first-child {
+    border-radius: $r $r 0 0;
+  }
+  &:last-child {
+    border-radius: 0 0 $r $r;
+  }
+  &:only-child {
+    border-radius: $r;
+  }
+  & + & {
+    border-top: none;
+  }
 
-  &.unread { background: $blue-50; border-color: $blue-100; }
-  &:hover  { background: #e8effe; }
+  &.unread {
+    background: $blue-50;
+    border-color: $blue-100;
+  }
+  &:hover {
+    background: #e8effe;
+  }
 }
 
 // ── Icon badge ───────────────────────────────────────────────────
@@ -166,18 +206,48 @@ $r: 10px;
   flex-shrink: 0;
   margin-top: 2px;
 
-  &.vote      { background: $green-bg;  color: $green; }
-  &.candidate { background: $blue-50;   color: $blue-600; }
-  &.election  { background: $purple-bg; color: $purple; }
-  &.warning   { background: $red-bg;    color: $red; }
-  &.user      { background: $amber-bg;  color: $amber; }
+  &.vote {
+    background: $green-bg;
+    color: $green;
+  }
+  &.candidate {
+    background: $blue-50;
+    color: $blue-600;
+  }
+  &.election {
+    background: $purple-bg;
+    color: $purple;
+  }
+  &.warning {
+    background: $red-bg;
+    color: $red;
+  }
+  &.user {
+    background: $amber-bg;
+    color: $amber;
+  }
 }
 
 // ── Body text ────────────────────────────────────────────────────
-.notif-body  { flex: 1; }
-.notif-title { font-size: 13px; font-weight: 600; color: $text; }
-.notif-sub   { font-size: 12px; color: $muted; margin-top: 3px; line-height: 1.5; }
-.notif-time  { font-size: 11px; color: #9aa5c0; margin-top: 5px; }
+.notif-body {
+  flex: 1;
+}
+.notif-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: $text;
+}
+.notif-sub {
+  font-size: 12px;
+  color: $muted;
+  margin-top: 3px;
+  line-height: 1.5;
+}
+.notif-time {
+  font-size: 11px;
+  color: #9aa5c0;
+  margin-top: 5px;
+}
 
 // ── Unread dot ───────────────────────────────────────────────────
 .notif-dot {
@@ -201,5 +271,8 @@ $r: 10px;
   border-radius: $r;
   color: $muted;
 
-  p { font-size: 13px; margin: 0; }
+  p {
+    font-size: 13px;
+    margin: 0;
+  }
 }

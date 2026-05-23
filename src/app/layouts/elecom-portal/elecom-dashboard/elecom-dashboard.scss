@@ -1,21 +1,47 @@
-$navy: #1e3a5f;
-$teal: #14b8a6;
-$green: #22c55e;
-$red: #ef4444;
+// ═══════════════════════════════════════════════════
+// Theme E — Steel Teal · ELECOM Dashboard
+// ═══════════════════════════════════════════════════
+$bg-base: #0a1628;
+$bg-surface: #0d1f2d;
+$bg-raised: #0f2535;
+$bg-hover: #132c3e;
+$border: rgba(0, 212, 170, 0.1);
+$border-s: rgba(255, 255, 255, 0.06);
+$teal: #00d4aa;
+$teal-dk: #00b891;
+$teal-dim: rgba(0, 212, 170, 0.15);
+$text: #cdd9e5;
+$text-dim: rgba(205, 217, 229, 0.5);
+$text-sub: rgba(205, 217, 229, 0.3);
 $amber: #f59e0b;
 $blue: #3b82f6;
 $purple: #8b5cf6;
-$bg: #f0f4f8;
-$surface: #ffffff;
-$text: #1e293b;
-$muted: #64748b;
-$border: #e2e8f0;
+$red: #ef4444;
+$green: #22c55e;
+$navy: #0a1628;
+
+@keyframes livePulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(1.4);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 .dashboard {
   padding: 28px 32px;
-  background: $bg;
+  background: $bg-base;
   min-height: 100%;
-  font-family: 'Segoe UI', sans-serif;
+  font-family: 'Inter', 'Segoe UI', sans-serif;
 }
 
 .page-header {
@@ -27,12 +53,12 @@ $border: #e2e8f0;
   h1 {
     font-size: 22px;
     font-weight: 700;
-    color: $text;
+    color: #fff;
     margin: 0 0 4px;
   }
   .page-sub {
     font-size: 13px;
-    color: $muted;
+    color: $text-dim;
     margin: 0;
   }
 }
@@ -46,7 +72,7 @@ $border: #e2e8f0;
 }
 
 .stat-card {
-  background: $surface;
+  background: $bg-surface;
   border: 1px solid $border;
   border-radius: 12px;
   padding: 16px;
@@ -54,10 +80,13 @@ $border: #e2e8f0;
   align-items: center;
   gap: 12px;
   position: relative;
-  transition: box-shadow 0.2s;
+  transition:
+    box-shadow 0.2s,
+    background 0.2s;
 
   &:hover {
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    background: $bg-hover;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
   }
 
   .stat-icon {
@@ -69,15 +98,15 @@ $border: #e2e8f0;
     justify-content: center;
     flex-shrink: 0;
     &.voters {
-      background: #eff6ff;
+      background: rgba(59, 130, 246, 0.15);
       color: $blue;
     }
     &.voted {
-      background: #f0fdf4;
+      background: rgba(34, 197, 94, 0.15);
       color: $green;
     }
     &.pending {
-      background: #fffbeb;
+      background: rgba(245, 158, 11, 0.15);
       color: $amber;
     }
   }
@@ -88,18 +117,18 @@ $border: #e2e8f0;
   .stat-value {
     font-size: 22px;
     font-weight: 700;
-    color: $text;
+    color: $teal;
     line-height: 1;
   }
   .stat-label {
     font-size: 12px;
-    color: $muted;
+    color: $text-dim;
     margin-top: 2px;
   }
 
   .stat-link {
     font-size: 11px;
-    color: $blue;
+    color: $teal;
     background: none;
     border: none;
     cursor: pointer;
@@ -117,7 +146,7 @@ $border: #e2e8f0;
     font-size: 11px;
     font-weight: 700;
     color: $green;
-    background: #f0fdf4;
+    background: rgba(34, 197, 94, 0.15);
     padding: 2px 7px;
     border-radius: 10px;
   }
@@ -125,7 +154,7 @@ $border: #e2e8f0;
 
 // ── Progress Card ─────────────────────────────────────────────
 .progress-card {
-  background: $surface;
+  background: $bg-surface;
   border: 1px solid $border;
   border-radius: 12px;
   padding: 16px 20px;
@@ -135,16 +164,16 @@ $border: #e2e8f0;
     display: flex;
     justify-content: space-between;
     font-size: 13px;
-    color: $muted;
+    color: $text-dim;
     margin-bottom: 10px;
     .pct {
       font-weight: 700;
-      color: $navy;
+      color: $teal;
     }
   }
   .progress-track {
     height: 8px;
-    background: $border;
+    background: $bg-raised;
     border-radius: 4px;
     overflow: hidden;
     margin-bottom: 8px;
@@ -159,13 +188,13 @@ $border: #e2e8f0;
     display: flex;
     justify-content: space-between;
     font-size: 11px;
-    color: $muted;
+    color: $text-sub;
   }
 }
 
 // ── Live Section ──────────────────────────────────────────────
 .live-section {
-  background: $surface;
+  background: $bg-surface;
   border: 1px solid $border;
   border-radius: 14px;
   padding: 22px 24px;
@@ -189,45 +218,33 @@ $border: #e2e8f0;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #fef2f2;
-  color: #ef4444;
+  background: rgba(239, 68, 68, 0.15);
+  color: $red;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.06em;
   padding: 4px 10px;
   border-radius: 20px;
-  border: 1px solid #fecaca;
+  border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
 .live-pulse {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #ef4444;
+  background: $red;
   animation: livePulse 1.4s ease-in-out infinite;
-}
-
-@keyframes livePulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.4;
-    transform: scale(1.4);
-  }
 }
 
 .live-title {
   font-size: 16px;
   font-weight: 700;
-  color: $text;
+  color: #fff;
   margin: 0;
 }
 .live-updated {
   font-size: 11px;
-  color: $muted;
+  color: $text-sub;
 }
 
 .live-loading {
@@ -236,29 +253,23 @@ $border: #e2e8f0;
   gap: 12px;
   padding: 32px;
   justify-content: center;
-  color: $muted;
+  color: $text-dim;
   font-size: 13px;
 }
 
 .live-spinner {
   width: 20px;
   height: 20px;
-  border: 2px solid $border;
+  border: 2px solid $bg-raised;
   border-top-color: $teal;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .live-empty {
   text-align: center;
   padding: 40px 24px;
-  color: $muted;
+  color: $text-dim;
   .live-empty-icon {
     font-size: 36px;
     margin-bottom: 10px;
@@ -280,19 +291,18 @@ $border: #e2e8f0;
   gap: 16px;
 }
 
-// ── Enhanced Chart Card ───────────────────────────────────────
+// ── Chart Card ────────────────────────────────────────────────
 .live-chart-card {
-  background: $surface;
+  background: $bg-raised;
   border: 1px solid $border;
   border-radius: 14px;
   overflow: hidden;
   transition:
     box-shadow 0.2s,
     transform 0.15s;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
 
   &:hover {
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
     transform: translateY(-2px);
   }
 }
@@ -302,7 +312,8 @@ $border: #e2e8f0;
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background: linear-gradient(135deg, $navy 0%, #2d5a8f 100%);
+  background: linear-gradient(135deg, #0c2030 0%, #132c3e 100%);
+  border-bottom: 1px solid $border;
   color: #fff;
 }
 
@@ -311,21 +322,20 @@ $border: #e2e8f0;
   flex-direction: column;
   gap: 2px;
 }
-
 .live-position-name {
   font-size: 14px;
   font-weight: 700;
+  color: #fff;
 }
-
 .live-vote-count {
   font-size: 11px;
   opacity: 0.75;
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(0, 212, 170, 0.15);
+  color: $teal;
   padding: 2px 8px;
   border-radius: 10px;
   width: fit-content;
 }
-
 .live-leader-preview {
   display: flex;
   flex-direction: column;
@@ -334,11 +344,12 @@ $border: #e2e8f0;
 }
 .live-leader-label {
   font-size: 10px;
-  opacity: 0.65;
+  color: $text-dim;
 }
 .live-leader-name {
   font-size: 12px;
   font-weight: 600;
+  color: $teal;
 }
 
 .live-card-body {
@@ -368,16 +379,15 @@ $border: #e2e8f0;
 .live-pie-pct {
   font-size: 20px;
   font-weight: 800;
-  color: $navy;
+  color: $teal;
   line-height: 1;
 }
 .live-pie-label {
   font-size: 10px;
-  color: $muted;
+  color: $text-dim;
   margin-top: 2px;
 }
 
-// ── Enhanced Legend with Photos ───────────────────────────────
 .live-legend {
   flex: 1;
   display: flex;
@@ -396,11 +406,11 @@ $border: #e2e8f0;
   transition: background 0.15s;
 
   &.live-leader {
-    background: #f0fdf4;
-    border-color: #bbf7d0;
+    background: rgba(0, 212, 170, 0.08);
+    border-color: rgba(0, 212, 170, 0.2);
   }
   &:not(.live-leader):hover {
-    background: #f8fafc;
+    background: $bg-hover;
   }
 }
 
@@ -412,22 +422,19 @@ $border: #e2e8f0;
   min-width: 0;
 }
 
-// ── Candidate Photo ───────────────────────────────────────────
 .live-cand-photo-wrap {
   position: relative;
   flex-shrink: 0;
 }
-
 .live-cand-photo {
   width: 38px;
   height: 38px;
   border-radius: 50%;
   object-fit: cover;
   display: block;
-  border: 2px solid #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  border: 2px solid $border;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
-
 .live-cand-initials {
   width: 38px;
   height: 38px;
@@ -438,11 +445,10 @@ $border: #e2e8f0;
   font-size: 15px;
   font-weight: 700;
   color: #fff;
-  border: 2px solid #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  border: 2px solid $border;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
   flex-shrink: 0;
 }
-
 .live-rank-badge {
   position: absolute;
   bottom: -2px;
@@ -456,23 +462,20 @@ $border: #e2e8f0;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid #fff;
+  border: 1.5px solid $bg-raised;
 }
 
-// ── Legend Info ───────────────────────────────────────────────
 .live-legend-info {
   display: flex;
   flex-direction: column;
   gap: 1px;
   min-width: 0;
 }
-
 .live-legend-name-row {
   display: flex;
   align-items: center;
   gap: 4px;
 }
-
 .live-legend-name {
   font-size: 12px;
   font-weight: 600;
@@ -482,32 +485,28 @@ $border: #e2e8f0;
   text-overflow: ellipsis;
   max-width: 100px;
 }
-
 .live-legend-party {
   font-size: 10px;
-  color: $muted;
+  color: $text-dim;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
 .live-leader-crown {
   font-size: 12px;
   flex-shrink: 0;
 }
 
-// ── Bar + Stats ───────────────────────────────────────────────
 .live-legend-right {
   display: flex;
   flex-direction: column;
   gap: 3px;
   min-width: 70px;
 }
-
 .live-mini-bar-track {
   height: 5px;
   border-radius: 3px;
-  background: $border;
+  background: $bg-raised;
   overflow: hidden;
 }
 .live-mini-bar-fill {
@@ -515,7 +514,6 @@ $border: #e2e8f0;
   border-radius: 3px;
   transition: width 0.5s ease;
 }
-
 .live-vote-stats {
   display: flex;
   justify-content: space-between;
@@ -528,19 +526,18 @@ $border: #e2e8f0;
 }
 .live-legend-pct {
   font-size: 11px;
-  color: $muted;
+  color: $text-dim;
 }
 
-// ── No votes state ────────────────────────────────────────────
 .live-no-votes {
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: $muted;
+  color: $text-dim;
   padding: 8px 0;
   svg {
-    stroke: $muted;
+    stroke: $text-dim;
   }
 }
 
@@ -552,7 +549,7 @@ $border: #e2e8f0;
 }
 
 .quick-actions {
-  background: $surface;
+  background: $bg-surface;
   border: 1px solid $border;
   border-radius: 12px;
   padding: 20px;
@@ -573,7 +570,7 @@ $border: #e2e8f0;
     align-items: center;
     gap: 8px;
     padding: 12px 14px;
-    background: #f8fafc;
+    background: $bg-raised;
     border: 1px solid $border;
     border-radius: 10px;
     font-size: 13px;
@@ -583,19 +580,20 @@ $border: #e2e8f0;
     font-family: inherit;
     transition: all 0.2s;
     &:hover {
-      background: #f1f5f9;
-      border-color: #cbd5e1;
+      background: $bg-hover;
+      border-color: $teal;
+      color: $teal;
       transform: translateY(-1px);
     }
     svg {
-      color: $navy;
+      color: $teal;
       flex-shrink: 0;
     }
   }
 }
 
 .activity-panel {
-  background: $surface;
+  background: $bg-surface;
   border: 1px solid $border;
   border-radius: 12px;
   padding: 20px;
@@ -615,7 +613,7 @@ $border: #e2e8f0;
 .no-activity {
   padding: 24px;
   text-align: center;
-  color: $muted;
+  color: $text-dim;
   font-size: 13px;
 }
 
@@ -632,23 +630,23 @@ $border: #e2e8f0;
     align-items: center;
     justify-content: center;
     &.user {
-      background: #eff6ff;
+      background: rgba(59, 130, 246, 0.15);
       color: $blue;
     }
     &.vote {
-      background: #f0fdf4;
+      background: rgba(34, 197, 94, 0.15);
       color: $green;
     }
     &.election {
-      background: #f5f3ff;
+      background: rgba(139, 92, 246, 0.15);
       color: $purple;
     }
     &.candidate {
-      background: #fffbeb;
+      background: rgba(245, 158, 11, 0.15);
       color: $amber;
     }
     &.warning {
-      background: #fef2f2;
+      background: rgba(239, 68, 68, 0.15);
       color: $red;
     }
   }
@@ -662,12 +660,12 @@ $border: #e2e8f0;
   }
   .act-sub {
     font-size: 11px;
-    color: $muted;
+    color: $text-dim;
     margin-top: 1px;
   }
   .act-time {
     font-size: 11px;
-    color: $muted;
+    color: $text-sub;
     white-space: nowrap;
     padding-top: 2px;
   }
@@ -677,18 +675,19 @@ $border: #e2e8f0;
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.7);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1000;
 }
 .modal-box {
-  background: $surface;
+  background: $bg-surface;
+  border: 1px solid $border;
   border-radius: 16px;
   width: 440px;
   max-width: calc(100vw - 32px);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
   overflow: hidden;
 }
 .modal-header {
@@ -700,7 +699,7 @@ $border: #e2e8f0;
   h3 {
     font-size: 16px;
     font-weight: 700;
-    color: $text;
+    color: #fff;
     margin: 0;
   }
 }
@@ -708,7 +707,7 @@ $border: #e2e8f0;
   background: none;
   border: none;
   font-size: 16px;
-  color: $muted;
+  color: $text-dim;
   cursor: pointer;
   width: 28px;
   height: 28px;
@@ -718,7 +717,7 @@ $border: #e2e8f0;
   justify-content: center;
   transition: background 0.15s;
   &:hover {
-    background: #f1f5f9;
+    background: $bg-hover;
     color: $text;
   }
 }
@@ -746,18 +745,18 @@ $border: #e2e8f0;
     font-size: 13.5px;
     color: $text;
     font-family: inherit;
-    background: #f8fafc;
+    background: $bg-raised;
     outline: none;
     transition:
       border-color 0.15s,
       box-shadow 0.15s;
     &::placeholder {
-      color: #b0bec5;
+      color: $text-sub;
     }
     &:focus {
-      border-color: $blue;
-      background: $surface;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+      border-color: $teal;
+      background: $bg-hover;
+      box-shadow: 0 0 0 3px rgba(0, 212, 170, 0.12);
     }
   }
 }
@@ -778,7 +777,7 @@ $border: #e2e8f0;
   padding: 9px 20px;
   border: 1px solid $border;
   border-radius: 8px;
-  background: $surface;
+  background: $bg-raised;
   font-size: 13px;
   font-weight: 500;
   color: $text;
@@ -786,22 +785,22 @@ $border: #e2e8f0;
   font-family: inherit;
   transition: background 0.15s;
   &:hover {
-    background: #f1f5f9;
+    background: $bg-hover;
   }
 }
 .btn-save {
   padding: 9px 20px;
   border: none;
   border-radius: 8px;
-  background: $navy;
-  color: #fff;
+  background: $teal;
+  color: #0a1628;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   font-family: inherit;
   transition: background 0.15s;
   &:hover {
-    background: #162d4a;
+    background: $teal-dk;
   }
   &:disabled {
     opacity: 0.6;
