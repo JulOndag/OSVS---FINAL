@@ -1,45 +1,191 @@
-.contact-info {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 4px;
+// ── Theme tokens ──────────────────────────────────────────────
+$bg: #0d1b2a;
+$surface: #0f2236;
+$s2: #122840;
+$b: rgba(255, 255, 255, 0.07);
+$text: #cdd9e5;
+$muted: #5a8099;
+$teal: #00c9a7;
+$teal-dk: #00a98b;
+
+// ── Page ──────────────────────────────────────────────────────
+.help-page {
+  padding: 28px 32px;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: $text;
+  background: $bg;
+  min-height: 100%;
+  box-sizing: border-box;
 }
 
-.contact-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 16px;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-  transition: all 0.15s;
+// ── Header ────────────────────────────────────────────────────
+.page-header {
+  margin-bottom: 28px;
 
-  &.contact-email {
-    background: rgba(0, 212, 170, 0.12);
+  h1 {
+    font-size: 22px;
+    font-weight: 800;
+    color: $text;
+    margin: 0 0 4px;
+    letter-spacing: -0.3px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .page-sub {
+    font-size: 13px;
+    color: $muted;
+    margin: 0;
+  }
+}
+
+// ── FAQ list ──────────────────────────────────────────────────
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 24px;
+  width: 100%;
+}
+
+.faq-item {
+  background: $surface;
+  border: 1px solid $b;
+  border-radius: 12px;
+  overflow: hidden;
+  width: 100%;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+
+  &.open {
+    border-color: rgba(0, 201, 167, 0.25);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  }
+}
+
+.faq-question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: $text;
+  transition: background 0.15s;
+  gap: 12px;
+  user-select: none;
+
+  &:hover {
+    background: $s2;
+  }
+
+  .chevron {
+    flex-shrink: 0;
+    color: $muted;
+    transition: transform 0.22s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &.open .chevron {
+    transform: rotate(180deg);
+  }
+}
+
+.faq-answer {
+  padding: 14px 22px 18px;
+  font-size: 13px;
+  color: $muted;
+  line-height: 1.75;
+  border-top: 1px solid $b;
+  background: $s2;
+
+  ol,
+  ul {
+    margin: 8px 0 0 18px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  li {
+    color: $muted;
+  }
+}
+
+// ── Contact card ──────────────────────────────────────────────
+.contact-card {
+  background: $surface;
+  border: 1px solid rgba(0, 201, 167, 0.2);
+  border-radius: 14px;
+  padding: 22px 24px;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  box-sizing: border-box;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, $teal, $teal-dk);
+    border-radius: 14px 14px 0 0;
+  }
+
+  h3 {
+    font-size: 15px;
+    font-weight: 800;
+    color: $text;
+    margin: 0 0 6px;
+  }
+  p {
+    font-size: 13px;
+    color: $muted;
+    margin: 0 0 16px;
+    line-height: 1.6;
+  }
+}
+
+.contact-info {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 600;
+
+  a {
     color: $teal;
-    border: 1px solid rgba(0, 212, 170, 0.25);
-    svg {
-      stroke: $teal;
-    }
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.15s;
     &:hover {
-      background: rgba(0, 212, 170, 0.22);
-      box-shadow: 0 0 0 3px rgba(0, 212, 170, 0.1);
+      color: #33dfc9;
+      text-decoration: underline;
     }
   }
 
-  &.contact-location {
-    background: rgba(59, 130, 246, 0.12);
-    color: #93c5fd;
-    border: 1px solid rgba(59, 130, 246, 0.25);
-    svg {
-      stroke: #93c5fd;
-    }
-    &:hover {
-      background: rgba(59, 130, 246, 0.22);
-    }
+  span {
+    color: $muted;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 640px) {
+  .help-page {
+    padding: 16px;
+  }
+  .contact-info {
+    flex-direction: column;
+    gap: 12px;
   }
 }
