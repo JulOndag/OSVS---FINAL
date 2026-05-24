@@ -91,7 +91,7 @@
     </div>
   </div>
 
-  <!-- ── LIVE VOTE PIE CHARTS ─────────────────────────────────── -->
+  <!-- ── LIVE VOTE CARDS ──────────────────────────────────────── -->
   <div class="live-section">
     <div class="live-section-header">
       <div class="live-title-wrap">
@@ -117,10 +117,10 @@
       <span>Live vote charts will appear here when an election starts</span>
     </div>
 
-    <!-- Position pie cards — ENHANCED with candidate photos -->
+    <!-- Enhanced Position Cards -->
     <div class="live-charts-grid" *ngIf="!liveLoading && livePositionGroups.length > 0">
       <div class="live-chart-card" *ngFor="let group of livePositionGroups; let i = index">
-        <!-- Card header -->
+        <!-- Card Header -->
         <div class="live-card-header">
           <div class="live-card-header-left">
             <span class="live-position-name">{{ group.position }}</span>
@@ -128,96 +128,67 @@
               >{{ group.total }} vote{{ group.total !== 1 ? 's' : '' }}</span
             >
           </div>
-          <!-- Winner preview if there are votes -->
           <div class="live-leader-preview" *ngIf="group.total > 0 && group.candidates[0]">
             <span class="live-leader-label">Leading</span>
-            <span class="live-leader-name">{{ group.candidates[0].name }}</span>
+            <span class="live-leader-name">{{ group.candidates[0].name.split(' ')[0] }}</span>
+          </div>
+          <div class="live-leader-preview" *ngIf="group.total === 0">
+            <span class="live-no-leader">No votes yet</span>
           </div>
         </div>
 
-        <!-- Candidate name label strip -->
-        <div class="live-name-strip">
-          <div class="live-name-strip-row" *ngFor="let c of group.candidates; let j = index">
-            <span class="live-name-strip-rank" [style.background]="getColor(j)">{{ j + 1 }}</span>
-            <span class="live-name-strip-name">{{ c.name }}</span>
-            <span class="live-name-strip-crown" *ngIf="j === 0 && c.votes > 0">&#x1F451;</span>
-            <span class="live-name-strip-votes">{{ c.votes }}<small> votes</small></span>
+        <!-- Candidate Rows -->
+        <div class="live-cand-list">
+          <div
+            class="live-cand-row"
+            *ngFor="let c of group.candidates; let j = index"
+            [class.live-cand-leader]="j === 0 && c.votes > 0"
+          >
+            <!-- Rank + Photo -->
+            <div class="live-cand-left">
+              <div class="live-cand-photo-wrap">
+                <img *ngIf="c.photo" [src]="c.photo" [alt]="c.name" class="live-cand-photo" />
+                <div *ngIf="!c.photo" class="live-cand-initials" [style.background]="getColor(j)">
+                  {{ c.name.charAt(0).toUpperCase() }}
+                </div>
+                <span class="live-rank-badge" [style.background]="getColor(j)">{{ j + 1 }}</span>
+              </div>
+
+              <!-- Name + Party -->
+              <div class="live-cand-info">
+                <div class="live-cand-name-row">
+                  <span class="live-cand-name">{{ c.name }}</span>
+                  <span class="live-leader-crown" *ngIf="j === 0 && c.votes > 0">👑</span>
+                </div>
+                <span class="live-cand-party">{{ c.party }}</span>
+              </div>
+            </div>
+
+            <!-- Bar + Stats -->
+            <div class="live-cand-right">
+              <div class="live-bar-track">
+                <div
+                  class="live-bar-fill"
+                  [style.width.%]="getPercent(c.votes, group.total)"
+                  [style.background]="getColor(j)"
+                ></div>
+              </div>
+              <div class="live-cand-stats">
+                <span class="live-cand-votes">{{ c.votes }}</span>
+                <span class="live-cand-pct">{{ getPercent(c.votes, group.total) }}%</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="live-card-body">
-          <!-- Pie chart -->
-          <div class="live-pie-wrap">
-            <div class="live-pie-container">
-              <canvas [id]="'live-pie-' + i" width="160" height="160"></canvas>
-              <div class="live-pie-center">
-                <span class="live-pie-pct">
-                  {{ getPercent(group.candidates[0]?.votes || 0, group.total) }}%
-                </span>
-                <span class="live-pie-label">leading</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Enhanced Legend with photos -->
-          <div class="live-legend">
-            <div
-              class="live-legend-row"
-              *ngFor="let c of group.candidates; let j = index"
-              [class.live-leader]="j === 0 && c.votes > 0"
-            >
-              <div class="live-legend-left">
-                <!-- Candidate photo or initials -->
-                <div class="live-cand-photo-wrap">
-                  <img *ngIf="c.photo" [src]="c.photo" [alt]="c.name" class="live-cand-photo" />
-                  <div *ngIf="!c.photo" class="live-cand-initials" [style.background]="getColor(j)">
-                    {{ c.name.charAt(0).toUpperCase() }}
-                  </div>
-                  <!-- Rank badge -->
-                  <span class="live-rank-badge" [style.background]="getColor(j)">{{ j + 1 }}</span>
-                </div>
-
-                <div class="live-legend-info">
-                  <div class="live-legend-name-row">
-                    <span class="live-legend-name">{{ c.name }}</span>
-                    <span class="live-leader-crown" *ngIf="j === 0 && c.votes > 0">👑</span>
-                  </div>
-                  <span class="live-legend-party">{{ c.party }}</span>
-                </div>
-              </div>
-
-              <div class="live-legend-right">
-                <div class="live-mini-bar-track">
-                  <div
-                    class="live-mini-bar-fill"
-                    [style.width.%]="getPercent(c.votes, group.total)"
-                    [style.background]="getColor(j)"
-                  ></div>
-                </div>
-                <div class="live-vote-stats">
-                  <span class="live-legend-votes">{{ c.votes }}</span>
-                  <span class="live-legend-pct">{{ getPercent(c.votes, group.total) }}%</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- No votes yet state -->
-            <div class="live-no-votes" *ngIf="group.total === 0">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="8" x2="12" y2="12" />
-                <line x1="12" y1="16" x2="12.01" y2="16" />
-              </svg>
-              No votes yet
-            </div>
-          </div>
+        <!-- Card Footer -->
+        <div class="live-card-footer">
+          <span class="live-footer-label">Total votes cast</span>
+          <span class="live-footer-total">{{ group.total }}</span>
+          <span class="live-footer-lead" *ngIf="group.total > 0 && group.candidates[0]">
+            <strong>{{ getPercent(group.candidates[0].votes, group.total) }}%</strong> lead
+          </span>
+          <span class="live-footer-lead" *ngIf="group.total === 0">Awaiting votes</span>
         </div>
       </div>
     </div>

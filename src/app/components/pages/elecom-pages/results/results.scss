@@ -1,15 +1,13 @@
 // ═══════════════════════════════════════════════════
-// Theme E — Steel Teal
+// Theme E — Steel Teal · ELECOM Results Page
 // ═══════════════════════════════════════════════════
 $bg-base: #0a1628;
 $bg-surface: #0d1f2d;
 $bg-raised: #0f2535;
 $bg-hover: #132c3e;
 $border: rgba(0, 212, 170, 0.1);
-$border-s: rgba(255, 255, 255, 0.06);
 $teal: #00d4aa;
 $teal-dk: #00b891;
-$teal-dim: rgba(0, 212, 170, 0.15);
 $text: #cdd9e5;
 $text-dim: rgba(205, 217, 229, 0.5);
 $text-sub: rgba(205, 217, 229, 0.3);
@@ -18,61 +16,30 @@ $blue: #3b82f6;
 $purple: #8b5cf6;
 $red: #ef4444;
 $green: #22c55e;
-$surface: $bg-surface;
-$bg: $bg-base;
-$muted: $text-dim;
-$sub: $text-sub;
-$navy: $bg-base;
-$primary: $teal;
-$success: $green;
-$danger: $red;
-$text-dark: $text;
-$text-light: $text-dim;
-$bg-light: $bg-raised;
-$border-color: $border;
-$navy-dk: $bg-base;
-$navy-light: $bg-hover;
-$ink: $text;
-$ink-2: $text-dim;
-$ink-3: $text-sub;
-$ink-4: rgba(205, 217, 229, 0.15);
-$page-bg: $bg-base;
-$accent: $teal;
-$accent-dark: $teal-dk;
-$green-bg: rgba(34, 197, 94, 0.15);
-$amber-bg: rgba(245, 158, 11, 0.15);
-$red-bg: rgba(239, 68, 68, 0.15);
-$purple-bg: rgba(139, 92, 246, 0.15);
-$teal-bg: rgba(0, 212, 170, 0.12);
-$white: #cdd9e5;
-$maroon: $bg-base;
-$maroon-light: $bg-hover;
-$maroon-50: $bg-raised;
-$maroon-100: $text-dim;
-$r: 10px;
-$r-lg: 18px;
 
 .results-page {
   padding: 28px 32px;
-  background: $bg;
+  background: $bg-base;
   min-height: 100%;
-  font-family: 'Segoe UI', sans-serif;
+  font-family: 'Inter', 'Segoe UI', sans-serif;
 }
 
+// ── Page Header ───────────────────────────────────────────────
 .page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 24px;
+
   h1 {
     font-size: 22px;
     font-weight: 700;
-    color: $text;
+    color: #fff;
     margin: 0 0 4px;
   }
   .page-sub {
     font-size: 13px;
-    color: $muted;
+    color: $text-dim;
     margin: 0;
   }
 }
@@ -82,27 +49,29 @@ $r-lg: 18px;
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
-  background: $surface;
+  background: $bg-surface;
   border: 1px solid $border;
   border-radius: 20px;
   font-size: 13px;
-  color: $muted;
+  color: $text-dim;
   strong {
-    color: $text;
+    color: $teal;
+    font-weight: 700;
   }
 }
 
+// ── States ────────────────────────────────────────────────────
 .loading-state {
   padding: 60px;
   text-align: center;
-  color: $muted;
+  color: $text-dim;
   font-size: 13px;
 }
 
 .empty-state {
   padding: 80px 20px;
   text-align: center;
-  color: $muted;
+  color: $text-dim;
   svg {
     margin: 0 auto 16px;
     display: block;
@@ -120,14 +89,15 @@ $r-lg: 18px;
   }
 }
 
+// ── Positions List ────────────────────────────────────────────
 .positions-list {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
 }
 
 .position-block {
-  background: $surface;
+  background: $bg-surface;
   border: 1px solid $border;
   border-radius: 14px;
   overflow: hidden;
@@ -137,22 +107,27 @@ $r-lg: 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 20px;
+  padding: 14px 20px;
   border-bottom: 1px solid $border;
-  background: #0f2535;
+  background: $bg-raised;
 
   h2 {
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
-    color: $navy;
+    color: $teal;
     margin: 0;
+    letter-spacing: 0.01em;
   }
   .total-label {
     font-size: 12px;
-    color: $muted;
+    color: $text-dim;
+    background: rgba(0, 212, 170, 0.08);
+    padding: 3px 10px;
+    border-radius: 10px;
   }
 }
 
+// ── Candidate List ────────────────────────────────────────────
 .candidates-list {
   display: flex;
   flex-direction: column;
@@ -162,48 +137,55 @@ $r-lg: 18px;
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 16px 20px;
-  border-bottom: 1px solid $border;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  background: $bg-surface;
   transition: background 0.15s;
 
   &:last-child {
     border-bottom: none;
   }
   &:hover {
-    background: #0f2535;
+    background: $bg-hover;
   }
+
   &.winner {
-    background: linear-gradient(90deg, #fffbeb, #ffffff);
-    border-left: 3px solid $amber;
+    background: rgba(245, 158, 11, 0.05);
+    border-left: 4px solid $amber;
+    padding-left: 16px;
   }
   &.runner-up {
-    border-left: 3px solid #e2e8f0;
+    border-left: 3px solid $border;
+    padding-left: 17px;
   }
 }
 
+// ── Rank ──────────────────────────────────────────────────────
 .rank {
   width: 28px;
   text-align: center;
   flex-shrink: 0;
   font-size: 13px;
   font-weight: 700;
-  color: $muted;
+  color: $text-dim;
 }
 
+// ── Avatar ────────────────────────────────────────────────────
 .avatar {
   width: 44px;
   height: 44px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: #e2e8f0;
+  background: $bg-raised;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 16px;
   font-weight: 700;
-  color: $navy;
+  color: $text;
   overflow: hidden;
   border: 2px solid $border;
+
   img {
     width: 100%;
     height: 100%;
@@ -215,6 +197,7 @@ $r-lg: 18px;
   border-color: $amber;
 }
 
+// ── Candidate Info ────────────────────────────────────────────
 .candidate-info {
   flex: 1;
 
@@ -232,16 +215,18 @@ $r-lg: 18px;
     display: inline-block;
     font-size: 10px;
     font-weight: 700;
-    background: #fef3c7;
-    color: #92400e;
+    background: rgba(245, 158, 11, 0.18);
+    color: $amber;
     padding: 2px 8px;
     border-radius: 10px;
     text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border: 1px solid rgba(245, 158, 11, 0.3);
   }
 
   .cmeta {
     font-size: 11px;
-    color: $muted;
+    color: $text-dim;
     margin-bottom: 8px;
   }
 
@@ -254,7 +239,7 @@ $r-lg: 18px;
   .vote-bar {
     flex: 1;
     height: 7px;
-    background: #e2e8f0;
+    background: $bg-raised;
     border-radius: 4px;
     overflow: hidden;
   }
@@ -263,11 +248,12 @@ $r-lg: 18px;
     height: 100%;
     border-radius: 4px;
     transition: width 0.6s ease;
+
     &.fill-winner {
       background: linear-gradient(90deg, $amber, #fbbf24);
     }
     &.fill-default {
-      background: $blue;
+      background: $teal;
     }
   }
 
@@ -279,21 +265,29 @@ $r-lg: 18px;
   }
 }
 
+// ── Vote Count ────────────────────────────────────────────────
 .vote-count {
   text-align: right;
   flex-shrink: 0;
+
   .count {
     font-size: 22px;
     font-weight: 800;
-    color: $navy;
+    color: $text;
     line-height: 1;
   }
   .count-label {
     font-size: 11px;
-    color: $muted;
+    color: $text-dim;
   }
 }
 
+// ── Winner count accent ───────────────────────────────────────
+.winner .vote-count .count {
+  color: $amber;
+}
+
+// ── Responsive ────────────────────────────────────────────────
 @media (max-width: 768px) {
   .results-page {
     padding: 16px;

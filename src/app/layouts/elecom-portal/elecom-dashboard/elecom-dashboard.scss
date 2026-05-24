@@ -18,7 +18,6 @@ $blue: #3b82f6;
 $purple: #8b5cf6;
 $red: #ef4444;
 $green: #22c55e;
-$navy: #0a1628;
 
 @keyframes livePulse {
   0%,
@@ -44,12 +43,12 @@ $navy: #0a1628;
   font-family: 'Inter', 'Segoe UI', sans-serif;
 }
 
+// ── Page Header ───────────────────────────────────────────────
 .page-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   margin-bottom: 24px;
-
   h1 {
     font-size: 22px;
     font-weight: 700;
@@ -83,7 +82,6 @@ $navy: #0a1628;
   transition:
     box-shadow 0.2s,
     background 0.2s;
-
   &:hover {
     background: $bg-hover;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
@@ -110,7 +108,6 @@ $navy: #0a1628;
       color: $amber;
     }
   }
-
   .stat-body {
     flex: 1;
   }
@@ -125,7 +122,6 @@ $navy: #0a1628;
     color: $text-dim;
     margin-top: 2px;
   }
-
   .stat-link {
     font-size: 11px;
     color: $teal;
@@ -207,13 +203,11 @@ $navy: #0a1628;
   justify-content: space-between;
   margin-bottom: 20px;
 }
-
 .live-title-wrap {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-
 .live-badge {
   display: inline-flex;
   align-items: center;
@@ -227,7 +221,6 @@ $navy: #0a1628;
   border-radius: 20px;
   border: 1px solid rgba(239, 68, 68, 0.3);
 }
-
 .live-pulse {
   width: 7px;
   height: 7px;
@@ -235,7 +228,6 @@ $navy: #0a1628;
   background: $red;
   animation: livePulse 1.4s ease-in-out infinite;
 }
-
 .live-title {
   font-size: 16px;
   font-weight: 700;
@@ -256,7 +248,6 @@ $navy: #0a1628;
   color: $text-dim;
   font-size: 13px;
 }
-
 .live-spinner {
   width: 20px;
   height: 20px;
@@ -265,7 +256,6 @@ $navy: #0a1628;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
-
 .live-empty {
   text-align: center;
   padding: 40px 24px;
@@ -285,13 +275,14 @@ $navy: #0a1628;
   }
 }
 
+// ── Cards Grid ────────────────────────────────────────────────
 .live-charts-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
 }
 
-// ── Chart Card ────────────────────────────────────────────────
+// ── Live Chart Card ───────────────────────────────────────────
 .live-chart-card {
   background: $bg-raised;
   border: 1px solid $border;
@@ -300,13 +291,13 @@ $navy: #0a1628;
   transition:
     box-shadow 0.2s,
     transform 0.15s;
-
   &:hover {
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
     transform: translateY(-2px);
   }
 }
 
+// ── Card Header ───────────────────────────────────────────────
 .live-card-header {
   display: flex;
   align-items: center;
@@ -314,13 +305,11 @@ $navy: #0a1628;
   padding: 12px 16px;
   background: linear-gradient(135deg, #0c2030 0%, #132c3e 100%);
   border-bottom: 1px solid $border;
-  color: #fff;
 }
-
 .live-card-header-left {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 .live-position-name {
   font-size: 14px;
@@ -329,9 +318,8 @@ $navy: #0a1628;
 }
 .live-vote-count {
   font-size: 11px;
-  opacity: 0.75;
-  background: rgba(0, 212, 170, 0.15);
   color: $teal;
+  background: rgba(0, 212, 170, 0.15);
   padding: 2px 8px;
   border-radius: 10px;
   width: fit-content;
@@ -340,7 +328,7 @@ $navy: #0a1628;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 1px;
+  gap: 2px;
 }
 .live-leader-label {
   font-size: 10px;
@@ -348,113 +336,86 @@ $navy: #0a1628;
 }
 .live-leader-name {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   color: $teal;
 }
-
-.live-card-body {
-  display: flex;
-  gap: 16px;
-  padding: 16px;
-  align-items: flex-start;
+.live-no-leader {
+  font-size: 11px;
+  color: $text-sub;
+  font-style: italic;
 }
 
-.live-pie-wrap {
-  flex-shrink: 0;
-}
-.live-pie-container {
-  position: relative;
-  width: 160px;
-  height: 160px;
-}
-.live-pie-center {
-  position: absolute;
-  inset: 0;
+// ── Candidate List ────────────────────────────────────────────
+.live-cand-list {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-.live-pie-pct {
-  font-size: 20px;
-  font-weight: 800;
-  color: $teal;
-  line-height: 1;
-}
-.live-pie-label {
-  font-size: 10px;
-  color: $text-dim;
-  margin-top: 2px;
+  gap: 0;
+  padding: 8px 0;
 }
 
-.live-legend {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  justify-content: center;
-}
-
-.live-legend-row {
+.live-cand-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  border: 1px solid transparent;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
   transition: background 0.15s;
 
-  &.live-leader {
-    background: rgba(0, 212, 170, 0.08);
-    border-color: rgba(0, 212, 170, 0.2);
+  &:last-child {
+    border-bottom: none;
   }
-  &:not(.live-leader):hover {
+
+  &.live-cand-leader {
+    background: rgba(0, 212, 170, 0.06);
+    border-left: 3px solid $teal;
+    padding-left: 13px;
+  }
+  &:not(.live-cand-leader):hover {
     background: $bg-hover;
   }
 }
 
-.live-legend-left {
+.live-cand-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex: 1;
   min-width: 0;
 }
 
+// ── Photo / Avatar ────────────────────────────────────────────
 .live-cand-photo-wrap {
   position: relative;
   flex-shrink: 0;
 }
 .live-cand-photo {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   object-fit: cover;
   display: block;
-  border: 2px solid $border;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  border: 2px solid rgba(0, 212, 170, 0.2);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 .live-cand-initials {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: #fff;
-  border: 2px solid $border;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  border: 2px solid rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
 }
 .live-rank-badge {
   position: absolute;
-  bottom: -2px;
-  right: -4px;
-  width: 16px;
-  height: 16px;
+  bottom: -3px;
+  right: -5px;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
   font-size: 9px;
   font-weight: 800;
@@ -465,79 +426,96 @@ $navy: #0a1628;
   border: 1.5px solid $bg-raised;
 }
 
-.live-legend-info {
+// ── Candidate Info ────────────────────────────────────────────
+.live-cand-info {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
 }
-.live-legend-name-row {
+.live-cand-name-row {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
-.live-legend-name {
-  font-size: 12px;
+.live-cand-name {
+  font-size: 13px;
   font-weight: 600;
   color: $text;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 100px;
+  max-width: 120px;
 }
-.live-legend-party {
-  font-size: 10px;
+.live-leader-crown {
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.live-cand-party {
+  font-size: 11px;
   color: $text-dim;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.live-leader-crown {
-  font-size: 12px;
-  flex-shrink: 0;
-}
 
-.live-legend-right {
+// ── Bar + Stats ───────────────────────────────────────────────
+.live-cand-right {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  min-width: 70px;
+  gap: 4px;
+  min-width: 90px;
 }
-.live-mini-bar-track {
-  height: 5px;
+.live-bar-track {
+  height: 6px;
   border-radius: 3px;
-  background: $bg-raised;
+  background: rgba(255, 255, 255, 0.06);
   overflow: hidden;
 }
-.live-mini-bar-fill {
+.live-bar-fill {
   height: 100%;
   border-radius: 3px;
-  transition: width 0.5s ease;
+  transition: width 0.6s ease;
 }
-.live-vote-stats {
+.live-cand-stats {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
-.live-legend-votes {
-  font-size: 11px;
+.live-cand-votes {
+  font-size: 12px;
   font-weight: 700;
   color: $text;
 }
-.live-legend-pct {
+.live-cand-pct {
   font-size: 11px;
   color: $text-dim;
 }
 
-.live-no-votes {
+// ── Card Footer ───────────────────────────────────────────────
+.live-card-footer {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-top: 1px solid $border;
+  background: rgba(0, 0, 0, 0.1);
+}
+.live-footer-label {
+  font-size: 11px;
   color: $text-dim;
-  padding: 8px 0;
-  svg {
-    stroke: $text-dim;
+}
+.live-footer-total {
+  font-size: 13px;
+  font-weight: 700;
+  color: $teal;
+}
+.live-footer-lead {
+  font-size: 11px;
+  color: $text-dim;
+  strong {
+    color: $text;
+    font-weight: 700;
   }
 }
 
@@ -553,7 +531,6 @@ $navy: #0a1628;
   border: 1px solid $border;
   border-radius: 12px;
   padding: 20px;
-
   h3 {
     font-size: 14px;
     font-weight: 600;
@@ -604,7 +581,6 @@ $navy: #0a1628;
     margin: 0 0 14px;
   }
 }
-
 .activity-list {
   display: flex;
   flex-direction: column;
@@ -825,14 +801,7 @@ $navy: #0a1628;
   .live-charts-grid {
     grid-template-columns: 1fr;
   }
-  .live-card-body {
-    flex-direction: column;
-    align-items: center;
-  }
-  .live-legend {
-    width: 100%;
-  }
-  .live-legend-name {
-    max-width: 130px;
+  .live-cand-name {
+    max-width: 100px;
   }
 }

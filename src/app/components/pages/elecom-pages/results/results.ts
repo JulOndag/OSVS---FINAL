@@ -19,19 +19,21 @@ export class Results implements OnInit {
   ngOnInit(): void {
     this.loading = true;
 
+    // fetchElections / fetchCandidates use getDocs (one-shot promise) so forkJoin
+    // can complete. getElections/getCandidates use collectionData (live stream)
+    // which never completes — causing forkJoin to hang and the spinner to never stop.
     forkJoin({
-      elections: this.svc.getElections(),
-      candidates: this.svc.getCandidates(),
+      elections: this.svc.fetchElections(),
+      candidates: this.svc.fetchCandidates(),
     }).subscribe(({ elections, candidates }) => {
-      // ELECOM sees results for ALL completed (or active) elections —
-      // not just certified ones. Certification is an admin-only badge;
-      // ELECOM still needs to monitor results during and after the election.
-      const visibleIds = new Set(
-        elections.filter((e) => e.status === 'completed' || e.status === 'active').map((e) => e.id),
+      // Only show candidates from elections that admin has audited and certified.
+      // auditStatus === 'clean' means admin clicked Certify after the audit passed.
+      const certifiedIds = new Set(
+        elections.filter((e) => e.auditStatus === 'clean').map((e) => e.id),
       );
 
       this.candidates = candidates.filter(
-        (c) => c.status === 'approved' && c.electionId && visibleIds.has(c.electionId),
+        (c) => c.status === 'approved' && c.electionId && certifiedIds.has(c.electionId),
       );
 
       this.loading = false;

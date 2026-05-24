@@ -288,10 +288,6 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   // ── Applications ──────────────────────────────────────────────
-  // FIX: removed the addCandidateFromApplication call here.
-  // The Manage Candidates page is the single source of truth for
-  // candidate doc creation. This panel only updates application status
-  // and adds position to the election — it does NOT write candidate docs.
 
   approveApplication(app: Application) {
     if (this.approvingId === app.id) return;
@@ -308,7 +304,6 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
 
       this.svc.updateApplication({ ...app, status: 'approved' }).subscribe({
         next: () => {
-          // ── Add position to election.positions[] ──────────────
           const election = this.elections.find((e) => e.id === app.electionId);
           if (election) {
             const existing = election.positions ?? [];
@@ -322,11 +317,9 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
             }
           }
 
-          // ── Upsert candidate doc (dedup guard is inside the service) ──
           const resolvedPhoto = (app as any).photoUrl || app.photo || '';
           this.svc.addCandidateFromApplication(app, { photo: resolvedPhoto }).subscribe();
 
-          // ── Notify student ────────────────────────────────────
           this.svc
             .addNotification({
               role: 'student',
@@ -339,7 +332,6 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
             })
             .subscribe();
 
-          // ── Audit log ─────────────────────────────────────────
           this.svc
             .addAuditLog({
               action: 'CANDIDATE_APPROVED',
@@ -815,10 +807,13 @@ export class AdminDashboard implements OnInit, OnDestroy, AfterViewChecked {
 
   runAudit(e: Election) {
     this.auditLoading = true;
+    // fetchVoteRecords/fetchVoters/fetchCandidates use getDocs (one-shot promise)
+    // so forkJoin can complete. The live versions (getVoteRecords etc.) use
+    // collectionData() which never completes, causing forkJoin to hang forever.
     forkJoin({
-      records: this.svc.getVoteRecords(),
-      voters: this.svc.getVoters(),
-      candidates: this.svc.getCandidates(),
+      records: this.svc.fetchVoteRecords(),
+      voters: this.svc.fetchVoters(),
+      candidates: this.svc.fetchCandidates(),
     }).subscribe(({ records, voters, candidates }) => {
       const r = records.filter((x) => x.electionId === e.id);
       const c = candidates.filter((x) => (x as any).electionId === e.id);
