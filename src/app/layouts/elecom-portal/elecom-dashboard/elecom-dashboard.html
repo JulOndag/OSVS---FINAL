@@ -135,6 +135,16 @@
           </div>
         </div>
 
+        <!-- Candidate name label strip -->
+        <div class="live-name-strip">
+          <div class="live-name-strip-row" *ngFor="let c of group.candidates; let j = index">
+            <span class="live-name-strip-rank" [style.background]="getColor(j)">{{ j + 1 }}</span>
+            <span class="live-name-strip-name">{{ c.name }}</span>
+            <span class="live-name-strip-crown" *ngIf="j === 0 && c.votes > 0">&#x1F451;</span>
+            <span class="live-name-strip-votes">{{ c.votes }}<small> votes</small></span>
+          </div>
+        </div>
+
         <div class="live-card-body">
           <!-- Pie chart -->
           <div class="live-pie-wrap">

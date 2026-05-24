@@ -28,11 +28,13 @@ const POSITION_ORDER = [
   'Treasurer',
   'Auditor',
   'PRO',
+  'PRO / PIO',
   'Business Manager',
   '1st Year Rep',
   '2nd Year Rep',
   '3rd Year Rep',
   'Sergeant-at-Arms',
+  'Senator',
 ];
 
 @Component({
@@ -82,7 +84,6 @@ export class StudentBallot implements OnInit {
         this.voter = voters[0] ?? null;
       });
 
-      // ── FIX: check per-election, not global hasVoted ──────────
       this.svc.getVoteRecordByStudentId(studentId).subscribe((records: VoteRecord[]) => {
         this.hasVotedInThisElection = records.some((r) => r.electionId === electionId);
       });
@@ -110,53 +111,57 @@ export class StudentBallot implements OnInit {
   loadCandidates(electionId: string): void {
     this.ballotLoading = true;
 
-    this.svc.getCandidatesByElection(electionId).subscribe((candidates: Candidate[]) => {
-      const approved = candidates.filter((c) => c.status === 'approved');
+    // ── FIX: use getCandidates() (full collection) and filter client-side.
+    // getCandidatesByElection uses a Firestore where() query which misses
+    // candidates whose electionId field doesn't exactly match due to how
+    // they were registered. Getting all and filtering is consistent with
+    // how the live results dashboard works.
+    this.svc.getCandidates().subscribe((allCandidates: Candidate[]) => {
+      const forThisElection = allCandidates.filter(
+        (c) => (c as any).electionId === electionId && c.status === 'approved',
+      );
 
-      // ── DEDUP: keep only one candidate per name+position combo.
-      // If duplicates exist (same real person approved from multiple accounts),
-      // keep the one with the most votes or the earliest registered.
+      // Dedup by applicationId first (service-level duplication guard)
+      const seenAppIds = new Set<string>();
+      const appDeduped = forThisElection.filter((c) => {
+        const appId = (c as any).applicationId;
+        if (!appId) return true; // manually registered — always include
+        if (seenAppIds.has(appId)) return false;
+        seenAppIds.add(appId);
+        return true;
+      });
+
+      // Further dedup by name+position (catches legacy duplicates)
       const seen = new Map<string, Candidate>();
-      for (const c of approved) {
+      for (const c of appDeduped) {
         const key = `${c.position.trim().toLowerCase()}__${c.name.trim().toLowerCase()}`;
         if (!seen.has(key)) {
           seen.set(key, c);
         } else {
           const existing = seen.get(key)!;
-          // Prefer higher vote count; on tie prefer earlier registeredAt
-          if ((c.votes ?? 0) > (existing.votes ?? 0)) {
-            seen.set(key, c);
-          }
+          if ((c.votes ?? 0) > (existing.votes ?? 0)) seen.set(key, c);
         }
       }
       const deduped = Array.from(seen.values());
 
+      // Group by position
       const positionMap = new Map<string, Candidate[]>();
       deduped.forEach((c) => {
         if (!positionMap.has(c.position)) positionMap.set(c.position, []);
         positionMap.get(c.position)!.push(c);
       });
 
-      // ── FIX: respect election.positions order if set ──────────
-      const electionPositions = this.selectedElection?.positions ?? [];
-
-      if (electionPositions.length > 0) {
-        this.positions = electionPositions
-          .filter((p) => positionMap.has(p))
-          .map((name) => ({ name, candidates: positionMap.get(name)! }));
-      } else {
-        // Fallback: sort by POSITION_ORDER
-        this.positions = Array.from(positionMap.entries())
-          .sort(([a], [b]) => {
-            const ai = POSITION_ORDER.indexOf(a);
-            const bi = POSITION_ORDER.indexOf(b);
-            if (ai === -1 && bi === -1) return a.localeCompare(b);
-            if (ai === -1) return 1;
-            if (bi === -1) return -1;
-            return ai - bi;
-          })
-          .map(([name, cands]) => ({ name, candidates: cands }));
-      }
+      // Always sort by POSITION_ORDER regardless of election.positions
+      this.positions = Array.from(positionMap.entries())
+        .sort(([a], [b]) => {
+          const ai = POSITION_ORDER.indexOf(a);
+          const bi = POSITION_ORDER.indexOf(b);
+          if (ai === -1 && bi === -1) return a.localeCompare(b);
+          if (ai === -1) return 1;
+          if (bi === -1) return -1;
+          return ai - bi;
+        })
+        .map(([name, cands]) => ({ name, candidates: cands }));
 
       this.ballotLoading = false;
     });
@@ -167,27 +172,21 @@ export class StudentBallot implements OnInit {
   get hasVoted(): boolean {
     return this.hasVotedInThisElection;
   }
-
   get totalPositions(): number {
     return this.positions.length;
   }
-
   get answeredCount(): number {
     return Object.keys(this.votes).length;
   }
-
   get progressPercent(): number {
     return this.totalPositions ? (this.answeredCount / this.totalPositions) * 100 : 0;
   }
-
   get allAnswered(): boolean {
     return this.answeredCount === this.totalPositions && this.totalPositions > 0;
   }
-
   get voterMissing(): boolean {
     return !this.loading && !this.ballotLoading && !this.voter;
   }
-
   get canSubmit(): boolean {
     return (
       this.allAnswered &&
@@ -233,17 +232,14 @@ export class StudentBallot implements OnInit {
     const allCandidates = this.positions.flatMap((p) => p.candidates);
     this.voteSummary = this.positions.map((p) => {
       const val = this.votes[p.name];
-      if (!val || val === ABSTAIN) {
-        return { position: p.name, candidate: null, abstained: true };
-      }
+      if (!val || val === ABSTAIN) return { position: p.name, candidate: null, abstained: true };
       const found = allCandidates.find((c) => c.id === val) ?? null;
       return { position: p.name, candidate: found, abstained: false };
     });
   }
 
   submitBallot(): void {
-    if (!this.canSubmit) return;
-    if (this.submitting) return;
+    if (!this.canSubmit || this.submitting) return;
 
     if (this.hasVoted) {
       Swal.fire({

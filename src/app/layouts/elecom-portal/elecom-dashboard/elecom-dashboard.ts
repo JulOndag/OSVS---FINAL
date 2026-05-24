@@ -13,6 +13,29 @@ import Swal from 'sweetalert2';
 
 Chart.register(ArcElement, DoughnutController, Tooltip, Legend);
 
+// ── Canonical position order (matches ballot + admin-candidates) ──
+const POSITION_ORDER = [
+  'President',
+  'Vice President',
+  'Secretary',
+  'Treasurer',
+  'Auditor',
+  'PRO',
+  'PRO / PIO',
+  'Business Manager',
+  '1st Year Rep',
+  '2nd Year Rep',
+  '3rd Year Rep',
+  '4th Year Rep',
+  'Sergeant-at-Arms',
+  'Senator',
+];
+
+function positionIndex(name: string): number {
+  const i = POSITION_ORDER.indexOf(name);
+  return i === -1 ? POSITION_ORDER.length : i; // unknowns go to the end
+}
+
 export interface Activity {
   type: 'user' | 'vote' | 'warning';
   title: string;
@@ -50,7 +73,7 @@ export class ElecomDashboard implements OnInit, OnDestroy, AfterViewInit {
   activeElectionId: string | null = null;
   activeElectionName: string = '';
   liveLoading = true;
-  lastUpdated: string = '';
+  lastUpdated = '';
 
   private charts: Map<string, Chart> = new Map();
   private subs: Subscription[] = [];
@@ -75,8 +98,9 @@ export class ElecomDashboard implements OnInit, OnDestroy, AfterViewInit {
     private zone: NgZone,
   ) {}
 
+  // ── Lifecycle ─────────────────────────────────────────────────
+
   ngOnInit(): void {
-    // ── FIX: wait for Firebase Auth before loading data ──
     this.authSvc.authReady$.pipe(take(1)).subscribe(() => {
       this.loadStats();
       this.loadLiveElection();
@@ -91,6 +115,8 @@ export class ElecomDashboard implements OnInit, OnDestroy, AfterViewInit {
     this.subs.forEach((s) => s.unsubscribe());
     this.destroyCharts();
   }
+
+  // ── Data loading ──────────────────────────────────────────────
 
   loadStats(): void {
     const s = this.svc.getVoters().subscribe((voters) => {
@@ -119,19 +145,28 @@ export class ElecomDashboard implements OnInit, OnDestroy, AfterViewInit {
   loadLiveCandidates(electionId: string): void {
     const s = this.svc.getCandidatesByElection(electionId).subscribe((candidates) => {
       this.zone.run(() => {
+        // Build position map
         const map = new Map<string, Candidate[]>();
         for (const c of candidates) {
           if (!map.has(c.position)) map.set(c.position, []);
           map.get(c.position)!.push(c);
         }
-        this.livePositionGroups = Array.from(map.entries()).map(([position, cands]) => {
+
+        // Build groups
+        const groups: PositionGroup[] = Array.from(map.entries()).map(([position, cands]) => {
           const sorted = [...cands].sort((a, b) => b.votes - a.votes);
           return {
             position,
             candidates: sorted,
-            total: sorted.reduce((s, c) => s + (c.votes || 0), 0),
+            total: sorted.reduce((sum, c) => sum + (c.votes || 0), 0),
           };
         });
+
+        // ── FIX: sort groups by canonical POSITION_ORDER ──────
+        this.livePositionGroups = groups.sort(
+          (a, b) => positionIndex(a.position) - positionIndex(b.position),
+        );
+
         this.liveLoading = false;
         this.lastUpdated = new Date().toLocaleTimeString('en-PH', {
           hour: '2-digit',
@@ -144,16 +179,20 @@ export class ElecomDashboard implements OnInit, OnDestroy, AfterViewInit {
     this.subs.push(s);
   }
 
+  // ── Charts ────────────────────────────────────────────────────
+
   renderLiveCharts(): void {
     this.livePositionGroups.forEach((group, i) => {
       const canvasId = `live-pie-${i}`;
       const canvas = document.getElementById(canvasId) as HTMLCanvasElement;
       if (!canvas) return;
+
       const existing = this.charts.get(canvasId);
       const labels = group.candidates.map((c) => c.name);
       const data = group.candidates.map((c) => c.votes || 0);
       const colors = group.candidates.map((_, j) => this.COLORS[j % this.COLORS.length]);
       const hasVotes = data.some((v) => v > 0);
+
       if (existing) {
         existing.data.labels = labels;
         existing.data.datasets[0].data = hasVotes ? data : group.candidates.map(() => 1);
@@ -161,6 +200,7 @@ export class ElecomDashboard implements OnInit, OnDestroy, AfterViewInit {
         existing.update('active');
         return;
       }
+
       const chart = new Chart(canvas, {
         type: 'doughnut',
         data: {
@@ -203,6 +243,8 @@ export class ElecomDashboard implements OnInit, OnDestroy, AfterViewInit {
     this.charts.clear();
   }
 
+  // ── Helpers ───────────────────────────────────────────────────
+
   getPercent(votes: number, total: number): number {
     return total > 0 ? Math.round((votes / total) * 100) : 0;
   }
@@ -215,6 +257,8 @@ export class ElecomDashboard implements OnInit, OnDestroy, AfterViewInit {
       : 0;
   }
 
+  // ── Account modal ─────────────────────────────────────────────
+
   openAccountModal() {
     this.showAccountModal = true;
     this.accountForm = { name: '', email: '', password: '', course: '', year: '' };
@@ -224,6 +268,7 @@ export class ElecomDashboard implements OnInit, OnDestroy, AfterViewInit {
   }
 
   async createStudentAccount() {
+    if (this.creatingAccount) return; // GUARD: prevent double-submit
     const { name, email, password, course, year } = this.accountForm;
     if (!name || !email || !password) {
       Swal.fire({ icon: 'warning', title: 'Please fill in all required fields.' });

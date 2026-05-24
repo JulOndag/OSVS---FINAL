@@ -7,6 +7,23 @@ import { ElectionService, Candidate, Election, Application } from '../../../serv
 import { AuthService } from '../../../services/auth';
 import Swal from 'sweetalert2';
 
+const POSITION_ORDER = [
+  'President',
+  'Vice President',
+  'Secretary',
+  'Treasurer',
+  'Auditor',
+  'PRO',
+  'PRO / PIO',
+  'Business Manager',
+  '1st Year Rep',
+  '2nd Year Rep',
+  '3rd Year Rep',
+  '4th Year Rep',
+  'Sergeant-at-Arms',
+  'Senator',
+];
+
 const POSITIONS: Record<string, string[]> = {
   ATLAS: [
     'President',
@@ -35,8 +52,20 @@ function dedupKey(c: any): string | null {
   const studentId = c['studentId'] as string | undefined;
   const electionId = c['electionId'] as string | undefined;
   if (studentId && electionId) return `${electionId}__${studentId}`;
-  // Fallback for manually-registered candidates that have no studentId
-  return null;
+  return null; // manual candidates always pass through
+}
+
+// ── Sort candidates by POSITION_ORDER then name ──────────────
+function sortByPosition<T extends { position: string; name: string }>(list: T[]): T[] {
+  return [...list].sort((a, b) => {
+    const ai = POSITION_ORDER.indexOf(a.position);
+    const bi = POSITION_ORDER.indexOf(b.position);
+    // Unknown positions go to the end
+    const aIdx = ai === -1 ? POSITION_ORDER.length : ai;
+    const bIdx = bi === -1 ? POSITION_ORDER.length : bi;
+    if (aIdx !== bIdx) return aIdx - bIdx;
+    return a.name.localeCompare(b.name); // same position → sort by name
+  });
 }
 
 @Component({
@@ -122,25 +151,23 @@ export class AdminCandidates implements OnInit, OnDestroy {
     this.appSub?.unsubscribe();
   }
 
-  // ── Dedup helper ──────────────────────────────────────────────
-  // Collapses duplicates by studentId+electionId (stable key).
-  // Manually-registered candidates (no studentId) always pass through.
+  // ── Dedup: one card per student per election ──────────────────
   private dedupCandidates(
     list: (Candidate & { electionId?: string; organization?: string })[],
   ): typeof list {
     const seen = new Set<string>();
     return list.filter((c) => {
       const key = dedupKey(c);
-      if (!key) return true; // manual — always show
-      if (seen.has(key)) return false; // duplicate — skip
+      if (!key) return true;
+      if (seen.has(key)) return false;
       seen.add(key);
       return true;
     });
   }
 
-  // ── Filtered views ────────────────────────────────────────────
+  // ── Filtered + sorted views ───────────────────────────────────
   get filteredCandidates() {
-    return this.dedupCandidates(this.candidates).filter((c) => {
+    const deduped = this.dedupCandidates(this.candidates).filter((c) => {
       const matchStatus = this.filterStatus === 'all' || c.status === this.filterStatus;
       const matchOrg = !this.filterOrg || (c as any).organization === this.filterOrg;
       const matchElection = !this.filterElection || (c as any).electionId === this.filterElection;
@@ -149,6 +176,8 @@ export class AdminCandidates implements OnInit, OnDestroy {
         !q || c.name.toLowerCase().includes(q) || c.position.toLowerCase().includes(q);
       return matchStatus && matchOrg && matchElection && matchSearch;
     });
+    // Sort by POSITION_ORDER then name
+    return sortByPosition(deduped);
   }
 
   get filteredApplications(): Application[] {
@@ -223,7 +252,6 @@ export class AdminCandidates implements OnInit, OnDestroy {
   get selectedElection(): Election | null {
     return this.elections.find((e) => e.id === this.form.electionId) ?? null;
   }
-
   get candidatesInSlot() {
     if (!this.form.electionId || !this.form.organization) return [];
     return this.candidates.filter(
@@ -286,7 +314,16 @@ export class AdminCandidates implements OnInit, OnDestroy {
     this.showDetailModal = false;
     this.detailCandidate = null;
   }
+
   openAdd(): void {
+    if (this.availableElections.length === 0) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'No Active Elections',
+        text: 'There are no upcoming or active elections.',
+      });
+      return;
+    }
     this.form = this.emptyForm();
     this.selectedApplication = null;
     this.showModal = true;
@@ -330,6 +367,17 @@ export class AdminCandidates implements OnInit, OnDestroy {
       Swal.fire('Missing field', 'Please select an Election.', 'warning');
       return;
     }
+
+    const chosenElection = this.elections.find((e) => e.id === this.form.electionId);
+    if (!chosenElection || chosenElection.status === 'completed') {
+      Swal.fire({
+        icon: 'error',
+        title: 'Election Already Completed',
+        text: 'Candidates can only be registered for upcoming or active elections.',
+      });
+      return;
+    }
+
     if (this.selectedApplication) {
       const appElectionId = (this.selectedApplication as any).electionId ?? '';
       if (appElectionId && appElectionId !== this.form.electionId) {
@@ -473,6 +521,17 @@ export class AdminCandidates implements OnInit, OnDestroy {
   // ── Approve Application ───────────────────────────────────────
   approveApplication(app: Application): void {
     if (this.approvingId === app.id) return;
+
+    const elec = this.elections.find((e) => e.id === (app as any).electionId);
+    if (elec && elec.status === 'completed') {
+      Swal.fire({
+        icon: 'error',
+        title: 'Election Already Completed',
+        text: 'Cannot approve candidates for a completed election.',
+      });
+      return;
+    }
+
     Swal.fire({
       title: 'Approve application?',
       html: `<b>${app.name}</b> for <b>${app.position}</b>`,

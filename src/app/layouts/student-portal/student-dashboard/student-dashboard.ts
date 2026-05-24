@@ -11,6 +11,31 @@ import {
   Candidate,
 } from '../../../services/election';
 
+const POSITION_ORDER = [
+  'President',
+  'Vice President',
+  'Secretary',
+  'Treasurer',
+  'Auditor',
+  'PRO',
+  'PRO / PIO',
+  'Business Manager',
+  '1st Year Rep',
+  '2nd Year Rep',
+  '3rd Year Rep',
+  'Sergeant-at-Arms',
+  'Senator',
+];
+
+function sortByPositionOrder(a: string, b: string): number {
+  const ai = POSITION_ORDER.indexOf(a);
+  const bi = POSITION_ORDER.indexOf(b);
+  if (ai === -1 && bi === -1) return a.localeCompare(b);
+  if (ai === -1) return 1;
+  if (bi === -1) return -1;
+  return ai - bi;
+}
+
 @Component({
   selector: 'app-student-dashboard',
   standalone: true,
@@ -44,13 +69,9 @@ export class StudentDashboard implements OnInit, OnDestroy {
       return;
     }
 
-    // Load elections first, then filter candidates by the active election
     this.svc.getElections().subscribe((elections) => {
       this.elections = elections;
       this.activeElection = elections.find((e) => e.status === 'active') || null;
-
-      // ── FIX: load candidates AFTER we know the active election,
-      // and filter strictly by activeElection.id ────────────────
       this.loadCandidatesForActiveElection();
     });
 
@@ -65,7 +86,6 @@ export class StudentDashboard implements OnInit, OnDestroy {
       this.loading = false;
     });
 
-    // Auto-refresh results every 15 seconds
     this.refreshInterval = setInterval(() => this.refreshResults(), 15000);
   }
 
@@ -73,16 +93,13 @@ export class StudentDashboard implements OnInit, OnDestroy {
     if (this.refreshInterval) clearInterval(this.refreshInterval);
   }
 
-  // ── Load candidates strictly for the active election ──────────
   private loadCandidatesForActiveElection(): void {
     this.svc.getCandidates().subscribe((all) => {
       if (this.activeElection) {
-        // ── FIX: strictly filter by electionId — no fallback to all elections
         this.candidates = all.filter(
           (c) => c.status === 'approved' && (c as any).electionId === this.activeElection!.id,
         );
       } else {
-        // No active election — show nothing
         this.candidates = [];
       }
     });
@@ -96,33 +113,34 @@ export class StudentDashboard implements OnInit, OnDestroy {
     });
   }
 
-  // ── Getters ──────────────────────────────────────────────────
+  // ── Getters ───────────────────────────────────────────────────
+
   get activeElections(): Election[] {
     return this.elections.filter((e) => e.status === 'active');
   }
   get upcomingElections(): Election[] {
     return this.elections.filter((e) => e.status === 'upcoming');
   }
-
   get isRegistered(): boolean {
     return !!this.voter;
   }
   get hasVoted(): boolean {
     return this.voter?.hasVoted ?? false;
   }
-
   get totalVotes(): number {
     return this.candidates.reduce((s, c) => s + (c.votes || 0), 0);
   }
-
   get turnoutPercent(): number {
     if (!this.activeElection || !this.activeElection.totalVoters) return 0;
     return Math.round((this.activeElection.voted / this.activeElection.totalVoters) * 100);
   }
 
-  // ── Candidates tab ───────────────────────────────────────────
+  // ── Candidates tab ────────────────────────────────────────────
+
+  /** Positions sorted by POSITION_ORDER for the filter dropdown */
   get allPositions(): string[] {
-    return [...new Set(this.candidates.map((c) => c.position))];
+    const positions = [...new Set(this.candidates.map((c) => c.position))];
+    return positions.sort(sortByPositionOrder);
   }
 
   get filteredCandidates(): Candidate[] {
@@ -130,21 +148,26 @@ export class StudentDashboard implements OnInit, OnDestroy {
     return this.candidates.filter((c) => c.position === this.selectedPosition);
   }
 
-  // ── Results tab ──────────────────────────────────────────────
+  // ── Results tab ───────────────────────────────────────────────
+
+  /** Positions grouped and sorted by POSITION_ORDER */
   get resultsByPosition(): { position: string; candidates: Candidate[]; totalVotes: number }[] {
     const map = new Map<string, Candidate[]>();
     for (const c of this.candidates) {
       if (!map.has(c.position)) map.set(c.position, []);
       map.get(c.position)!.push(c);
     }
-    return Array.from(map.entries()).map(([position, cands]) => {
-      const sorted = [...cands].sort((a, b) => b.votes - a.votes);
-      return {
-        position,
-        candidates: sorted,
-        totalVotes: sorted.reduce((s, c) => s + (c.votes || 0), 0),
-      };
-    });
+
+    return Array.from(map.entries())
+      .sort(([a], [b]) => sortByPositionOrder(a, b))
+      .map(([position, cands]) => {
+        const sorted = [...cands].sort((a, b) => b.votes - a.votes);
+        return {
+          position,
+          candidates: sorted,
+          totalVotes: sorted.reduce((s, c) => s + (c.votes || 0), 0),
+        };
+      });
   }
 
   getPercentage(votes: number, total: number): number {
@@ -159,7 +182,8 @@ export class StudentDashboard implements OnInit, OnDestroy {
     return name?.charAt(0)?.toUpperCase() || '?';
   }
 
-  // ── Navigation ───────────────────────────────────────────────
+  // ── Navigation ────────────────────────────────────────────────
+
   goToVote(election: Election): void {
     this.router.navigate(['/app/student-ballot', election.id]);
   }

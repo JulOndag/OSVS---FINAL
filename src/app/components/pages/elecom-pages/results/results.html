@@ -24,7 +24,7 @@
   <!-- Loading -->
   <div class="loading-state" *ngIf="loading">Loading results...</div>
 
-  <!-- No Results — now explains WHY there are none -->
+  <!-- No Results -->
   <div class="empty-state" *ngIf="!loading && resultsByPosition.length === 0">
     <svg
       width="48"
@@ -38,8 +38,8 @@
       <rect x="9" y="6" width="4" height="14" rx="1" />
       <rect x="16" y="2" width="4" height="18" rx="1" />
     </svg>
-    <h3>No certified results yet</h3>
-    <p>Results will appear here once the admin audits and certifies the election.</p>
+    <h3>No results yet</h3>
+    <p>Results will appear here once an election is active or completed.</p>
   </div>
 
   <!-- Results by Position -->

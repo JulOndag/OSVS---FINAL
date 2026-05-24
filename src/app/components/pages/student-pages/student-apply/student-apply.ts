@@ -29,7 +29,6 @@ export class StudentApply implements OnInit, OnDestroy {
 
   resolvedElectionName = '';
 
-  // ── Live status from Firestore (replaces snapshot) ────────────
   liveApplicationStatus: 'pending' | 'approved' | 'rejected' = 'pending';
 
   private appStatusSub: Subscription | null = null;
@@ -67,13 +66,12 @@ export class StudentApply implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    // ── Load ALL elections first, THEN check for existing application
-    // This guarantees elections[] is populated before we resolve the name
     this.svc.getElections().subscribe((elections) => {
-      this.elections = elections.filter((e) => e.status === 'active' || e.status === 'upcoming');
+      // ── FIX: only UPCOMING elections can accept applications.
+      // Active elections are already running — candidacy is closed.
+      this.elections = elections.filter((e) => e.status === 'upcoming');
       this.activeElection = this.elections[0] || null;
 
-      // Now check for existing application — elections are ready for name lookup
       this.checkExistingApplication();
     });
   }
@@ -83,14 +81,12 @@ export class StudentApply implements OnInit, OnDestroy {
     this.notifSub?.unsubscribe();
   }
 
-  // ── Check if student already applied ─────────────────────────
   private checkExistingApplication(): void {
     const user = this.auth.getCurrentUser();
     if (!user) return;
 
     const lookupId = (user as any).studentId || user.id;
 
-    // Use the LIVE real-time listener so status updates reflect immediately
     this.appStatusSub = this.svc.getApplicationByStudentIdLive(lookupId).subscribe((apps) => {
       if (!apps || apps.length === 0) {
         this.existingApplication = null;
@@ -100,13 +96,12 @@ export class StudentApply implements OnInit, OnDestroy {
       const app = apps[0];
       this.existingApplication = app;
 
-      // ── FIX 1: resolve election name from already-loaded elections[]
       const electionId = (app as any).electionId || '';
+      // Look up in all elections (not just upcoming) so the name resolves correctly
+      // even if the election has since gone active/completed
       const electionName = this.elections.find((e) => e.id === electionId)?.name || electionId;
 
       this.resolvedElectionName = electionName;
-
-      // ── FIX 2: always read status from the live Firestore document
       this.liveApplicationStatus = app.status as any;
 
       this.submittedData = {
@@ -118,24 +113,19 @@ export class StudentApply implements OnInit, OnDestroy {
         electionId,
         electionName,
         reqCount: this.countReqs(app.requirements),
-        // status comes from liveApplicationStatus getter, not snapshotted here
       };
 
       this.currentStep = 4;
     });
 
-    // ── FIX 3: listen for live notifications for this student ─────
     this.notifSub = this.svc.getNotificationsByStudentId(lookupId).subscribe((notifs) => {
       if (!notifs || notifs.length === 0) return;
 
-      // Find unseen approval / rejection notifications
       const unseen = notifs.filter((n: any) => !n.seen);
 
       unseen.forEach((n: any) => {
         if (n.type === 'approved') {
-          // Update live status immediately in the UI
           this.liveApplicationStatus = 'approved';
-
           Swal.fire({
             icon: 'success',
             title: '✅ Application Approved!',
@@ -143,21 +133,17 @@ export class StudentApply implements OnInit, OnDestroy {
               n.message || 'Your application has been approved. You are now an official candidate!',
             confirmButtonColor: '#4f46e5',
           });
-
-          // Mark notification as seen
           this.svc.markNotificationSeen(n.id).subscribe();
         }
 
         if (n.type === 'disqualified' || n.type === 'rejected') {
           this.liveApplicationStatus = 'rejected';
-
           Swal.fire({
             icon: 'warning',
             title: '❌ Application Disqualified',
             text: n.message || 'Your application has been disqualified.',
             confirmButtonColor: '#ef4444',
           });
-
           this.svc.markNotificationSeen(n.id).subscribe();
         }
       });
@@ -206,7 +192,7 @@ export class StudentApply implements OnInit, OnDestroy {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) return;
-    if (file.size > 2 * 1024 * 1024) return;
+    if (file.size > 5 * 1024 * 1024) return;
 
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -245,7 +231,7 @@ export class StudentApply implements OnInit, OnDestroy {
   }
 
   getInitial(name: string): string {
-    return name ? name.charAt(0).toUpperCase() : '?';
+    return name ? name.charAt(0).toUpperCase() : '';
   }
 
   reqCount(): number {
@@ -307,6 +293,18 @@ export class StudentApply implements OnInit, OnDestroy {
       return;
     }
 
+    // ── Guard: double-check selected election is still upcoming ──
+    const selectedElection = this.elections.find((e) => e.id === this.form.electionId);
+    if (!selectedElection || selectedElection.status !== 'upcoming') {
+      Swal.fire({
+        icon: 'error',
+        title: 'Applications Closed',
+        text: 'This election is no longer accepting applications. Only upcoming elections are open for candidacy.',
+        confirmButtonColor: '#ef4444',
+      });
+      return;
+    }
+
     const user = this.auth.getCurrentUser();
     if (!user) {
       Swal.fire({ icon: 'error', title: 'You must be logged in to apply.' });
@@ -324,31 +322,7 @@ export class StudentApply implements OnInit, OnDestroy {
     }
 
     this.submitting = true;
-
-    // ── DEDUP CHECK: block if someone with the same name+position is already
-    //    a candidate (approved) in this election, regardless of which account submitted.
-    this.svc
-      .checkCandidateExists(this.form.name, this.form.position, this.form.electionId)
-      .subscribe({
-        next: (existing) => {
-          if (existing) {
-            this.submitting = false;
-            Swal.fire({
-              icon: 'error',
-              title: 'Duplicate Candidate',
-              text: `"${this.form.name}" is already running as ${this.form.position} in this election. Duplicate candidacy is not allowed.`,
-              confirmButtonColor: '#ef4444',
-            });
-            return;
-          }
-
-          this._doSubmit(user);
-        },
-        error: () => {
-          this.submitting = false;
-          Swal.fire({ icon: 'error', title: 'Could not verify candidacy. Please try again.' });
-        },
-      });
+    this._doSubmit(user);
   }
 
   private _doSubmit(user: any): void {

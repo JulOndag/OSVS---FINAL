@@ -23,15 +23,15 @@ export class Results implements OnInit {
       elections: this.svc.getElections(),
       candidates: this.svc.getCandidates(),
     }).subscribe(({ elections, candidates }) => {
-      // ── GATE: only show candidates from CERTIFIED elections ──
-      // auditStatus === 'clean' means admin has audited and certified.
-      // This prevents results from leaking before admin signs off.
-      const certifiedIds = new Set(
-        elections.filter((e) => e.auditStatus === 'clean').map((e) => e.id),
+      // ELECOM sees results for ALL completed (or active) elections —
+      // not just certified ones. Certification is an admin-only badge;
+      // ELECOM still needs to monitor results during and after the election.
+      const visibleIds = new Set(
+        elections.filter((e) => e.status === 'completed' || e.status === 'active').map((e) => e.id),
       );
 
       this.candidates = candidates.filter(
-        (c) => c.status === 'approved' && c.electionId && certifiedIds.has(c.electionId),
+        (c) => c.status === 'approved' && c.electionId && visibleIds.has(c.electionId),
       );
 
       this.loading = false;
